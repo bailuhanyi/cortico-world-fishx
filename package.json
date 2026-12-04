@@ -1,0 +1,55 @@
+{
+  "name": "cortico-world-fishx",
+  "version": "0.8.2",
+  "author": "青",
+  "description": "青空极限运动：内置 18 项极限运动与世界知名地标，支持自建运动及导入导出、五域熟练度成长、每日挑战打卡、季节限定活动与明信片 PNG 合成；支持委派插件、直连 API（OpenAI/Gemini）及本地 ComfyUI 出图，纯文字也可完整游玩，数据只存本机 fish-x/。",
+  "type": "module",
+  "keywords": [
+    "cortico-world",
+    "cortico",
+    "coopanion"
+  ],
+  "main": "./src/index.js",
+  "exports": "./src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist/",
+    "src/",
+    "assets/",
+    "describe.json",
+    "install.ps1",
+    "tools/",
+    "docs/",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node test/sports.test.mjs && node test/prompt.test.mjs && node test/state.test.mjs && node test/tools.test.mjs && node test/world.test.mjs && node test/contract.test.mjs && node --test test/integration.test.mjs test/attach-image.test.mjs test/webui-api.test.mjs test/webui-client.test.mjs test/contract-check.test.mjs test/zip-manifest.test.mjs test/stage-three.test.mjs test/draw.test.mjs test/stage-four.test.mjs",
+    "verify": "node tools/fix-ps1-bom.mjs --check && node tools/check-name.mjs && node tools/check-prompt.mjs && node tools/check-isolation.mjs && node tools/contract-check.mjs && node tools/smoke.mjs && node tools/make-describe.mjs --check"
+  },
+  "cortico": {
+    "kind": "world",
+    "api": 6,
+    "displayName": "青空极限运动",
+    "icon": "assets/icon.png",
+    "screenshots": [
+      "assets/cover.jpg"
+    ],
+    "describe": "describe.json",
+    "webUiClient": "dist/webui.js",
+    "tags": [
+      "companion"
+    ],
+    "locales": {
+      "zh": {
+        "displayName": "青空极限运动",
+        "description": "内置 18 项极限运动与世界知名地标，支持自建运动及导入导出、五域熟练度成长、每日挑战打卡、季节限定活动与明信片 PNG 合成；支持委派插件、直连 API（OpenAI/Gemini）及本地 ComfyUI 出图，纯文字也可完整游玩，数据只存本机 fish-x/。"
+      },
+      "en": {
+        "displayName": "Azure Sky Extreme Sports",
+        "description": "Experience 18 extreme sports across iconic world landmarks with custom sport pack import/export, 5-domain progression, daily streaks, seasonal events, and PNG postcards. Supports plugin delegation, direct OpenAI/Gemini APIs, local ComfyUI, or text-only play; data stays locally in fish-x/."
+      }
+    }
+  }
+}

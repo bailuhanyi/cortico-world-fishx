@@ -1,0 +1,131 @@
+{
+  "tools": [
+    {
+      "name": "fishx_go",
+      "description": "随机或指定游玩并返回动态回执，可预览。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sport": {
+            "type": "string",
+            "description": "指定运动；省略则随机。"
+          },
+          "excludeRecent": {
+            "type": "number",
+            "description": "随机时跳过最近游玩的运动数。"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "仅预览，不保存进度。"
+          },
+          "weather": {
+            "type": "string",
+            "description": "指定天气时段 id；省略则随机。"
+          },
+          "gear": {
+            "type": "string",
+            "description": "指定已解锁装备 id；省略则随机。"
+          },
+          "locationId": {
+            "type": "string",
+            "description": "指定地点 id；省略则随机。"
+          },
+          "expeditionId": {
+            "type": "string",
+            "description": "沿已启动的远征路线前往下一站。"
+          },
+          "packItemId": {
+            "type": "string",
+            "description": "随身小物 id；可从 state 的 packItems 目录选择。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "tags": [
+        "read",
+        "write"
+      ],
+      "summary": {
+        "zh": "随机或指定游玩并返回动态回执，支持预览。",
+        "en": "Play a random or specified sport and return a story receipt, with preview support."
+      }
+    },
+    {
+      "name": "fishx_attach_image",
+      "description": "关联已生成的本地图片以供面板显示，不生成或发送图片。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "已生成图片的本地绝对路径。"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "tags": [
+        "read",
+        "write"
+      ],
+      "summary": {
+        "zh": "关联已生成的本地图片供面板显示。",
+        "en": "Attach a generated local image for panel display."
+      }
+    },
+    {
+      "name": "fishx_list",
+      "description": "查看运动清单、详情、历史或成长图鉴。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "all",
+              "sport",
+              "history",
+              "album"
+            ],
+            "description": "视图类型，默认 all。"
+          },
+          "id": {
+            "type": "string",
+            "description": "sport 视图的运动 id。"
+          },
+          "all": {
+            "type": "boolean",
+            "description": "history 视图是否返回全部记录。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "tags": [
+        "read",
+        "snapshot"
+      ],
+      "summary": {
+        "zh": "查看运动清单、详情、历史或成长图鉴。",
+        "en": "Browse sports, details, history, or the progression album."
+      }
+    }
+  ],
+  "events": [
+    {
+      "type": "fishx.play",
+      "description": "A play started from the Fishx World web panel or an optional automatic outing (auto: true), including its caption, dynamic story context, daily completion, streak, new achievements, personality, and optional drawing instructions."
+    }
+  ],
+  "prompts": [
+    {
+      "key": "worlds.fishx.env",
+      "title": "大肥鱼极限运动运行提示",
+      "role": "envPrompt",
+      "content": "1. 「让鱼去玩极限运动」「出去野一次」「去疯一下」时调用 `fishx_go`（可传 `sport`）；查询用 `fishx_list`。\n2. 回执含 `caption`、`storyContext`、`draw.prompt`；回执不代表图已生成。据实写吐槽，不编造，聊天交付。\n3. 回执带 `draw` 且当前会话确有 `draw.tool` 时按声明调用；工具名仅作选择，余参照传，`send` 遵从回执。`imggen_draw`；不兼容则说明。\n4. 没有 `draw.tool` 时只发 `caption`，可附 `prompt`。回执不带 `draw` 时用纯文字模式，不自行委派；`fishxDrawTool` 留空即纯文字模式。\n5. 实际成功生成图片后，图和 `caption` 按真实回执交付。仅有 `meta.paths` 本地绝对路径时，原样调用 `fishx_attach_image({ path })`，供面板缩略图。\n6. 失败则说明；附件失败不影响图或发送。绝不假装画过、不伪报已安装、不称委派成功。\n7. 数据存本机 `fish-x/`。`fishx.play` 已完成，无需重调 `fishx_go`；按事件交付，`draw: null` 只发文字。\n"
+    }
+  ]
+}
