@@ -1090,3 +1090,36 @@ test('new play replaces an old poll and rejects its late response; transient err
     assert.match(root.querySelector('.fx-growth').textContent, /总游玩次数 2/);
   }, undefined, { view: clock.view });
 });
+
+test('renders world map waypoints and expedition routes inside the panel', async () => {
+  const state = gameState();
+  state.sports[0].locations = [
+    { id: 'loc-1', name: '雪域山谷', region: '阿尔卑斯', scenery: '云海翻涌', mapX: 52, mapY: 34 },
+  ];
+  state.expeditions = [
+    {
+      id: 'exp-1',
+      name: '环太平洋逐浪线',
+      desc: '海岸到山脊',
+      badge: '🌊',
+      active: false,
+      completed: false,
+      progress: 0,
+      completedStopIds: [],
+      stops: [{ sportId: 'badminton', locationId: 'loc-1', label: '雪域山谷' }],
+    },
+  ];
+  await mounted(async method => {
+    if (method === 'state') return structuredClone(state);
+    if (method === 'history') return { ok: true, items: [] };
+    return { ok: true };
+  }, async root => {
+    const points = root.querySelectorAll('.fx-map-point');
+    assert.equal(points.length, 1);
+    assert.match(root.querySelector('.fx-map-detail').textContent, /地图上有 1 处内置与自定义地标/);
+    await click(points[0]);
+    assert.match(root.querySelector('.fx-map-detail').textContent, /雪域山谷/);
+    assert.match(root.textContent, /连环探险 · 远征路线/);
+    assert.match(root.textContent, /环太平洋逐浪线/);
+  });
+});

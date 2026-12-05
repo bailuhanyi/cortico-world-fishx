@@ -1795,6 +1795,8 @@ function mount(ctx) {
     pruneImages();
     renderSports();
     syncSportSelector();
+    renderMap();
+    renderExpeditions();
     renderCollections(generation);
     renderDepartureOptions();
     renderHistory(generation);
