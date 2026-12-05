@@ -1118,6 +1118,7 @@ test('renders world map waypoints and expedition routes inside the panel', async
     assert.equal(points.length, 1);
     assert.match(root.querySelector('.fx-map-detail').textContent, /地图上有 1 处内置与自定义地标/);
     await click(points[0]);
+    assert.match(points[0].getAttribute('class') ?? '', /\bfx-selected\b/);
     assert.match(root.querySelector('.fx-map-detail').textContent, /雪域山谷/);
     assert.match(root.textContent, /连环探险 · 远征路线/);
     assert.match(root.textContent, /环太平洋逐浪线/);
