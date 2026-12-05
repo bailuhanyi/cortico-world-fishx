@@ -1,8 +1,8 @@
 # PROJECT_STATE · cortico-world-fishx
 
-- **当前状态**：🟢 **已结项**（v0.9.0「青空极限运动」已完成默认纯文字收口与 5 项手账/UI 升级，`npm test` 266/266 + 6 项独立脚本全绿、`verify` 7/7 全绿；`cortico-world-fishx-0.9.0.tgz` 已打包并推送 `origin/main` 与 `v0.9.0` 标签）
+- **当前状态**：🟢 **已结项**（v0.9.1「青空极限运动」已修复世界地图航点/远征渲染与真实浏览器 `HTMLTextAreaElement.type` 只读报错并清理冗余 CSS，`npm test` 267/267 + 6 项独立脚本全绿、`verify` 7/7 全绿；`cortico-world-fishx-0.9.1.tgz` 已打包并推送 `origin/main` 与 `v0.9.1` 标签）
 - **项目目录**：`E:\deep seek\fishx-world`
-- **发布包目录**：`E:\deep seek\fishx-world-release-0.9.0`（含 `cortico-world-fishx-0.9.0.tgz`）与 `0.8.2` / `0.8.1` / `0.8.0` / `0.7.3` / `0.7.2` / `0.7.1` / `0.7.0` / `0.6.0` / `0.5.0` / `0.4.0` / `0.3.0` / `0.2.0`
+- **发布包目录**：`E:\deep seek\fishx-world-release-0.9.1`（含 `cortico-world-fishx-0.9.1.tgz`）与 `0.9.0` / `0.8.2` / `0.8.1` / `0.8.0` / `0.7.3` / `0.7.2` / `0.7.1` / `0.7.0` / `0.6.0` / `0.5.0` / `0.4.0` / `0.3.0` / `0.2.0`
 - **备份目录**：`E:\deep seek\.tmp\coo-fishx-install-20261202-030\`（含装机前 `config.json`、`extensions/package.json` 等备份）
 - **协作约定**：后续代码修改、测试与自审自查统一通过梦之队（`dream-team-dispatch`）派发 Codex 执行；主脑只负责与用户讨论方案、拍板方向与验收把关。
 

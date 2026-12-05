@@ -41,7 +41,7 @@ async function fixture(context, action) {
 test('v0.5.0 preserves nine localized settings and matching generated event metadata', async context => {
   const metadata = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const described = JSON.parse(await readFile(new URL('../describe.json', import.meta.url), 'utf8'));
-  assert.equal(metadata.version, '0.9.0');
+  assert.equal(metadata.version, '0.9.1');
   assert.deepEqual(described.events, definition.describe.events);
   await fixture(context, async ({ create }) => {
     const defaults = definition.defaults();

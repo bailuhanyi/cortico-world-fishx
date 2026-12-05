@@ -1,5 +1,11 @@
 # 更新记录
 
+## [0.9.1]
+
+- 修复真实浏览器环境中「+ 添加运动」`captions` 多行文本框被误设只读 `type` 属性导致面板挂载失败的问题，并在测试模拟 DOM 增加只读 `type` 护栏。
+- 修复 `render()` 漏调 `renderMap()` 与 `renderExpeditions()` 导致世界足迹地图航点与连环探险路线未渲染的问题，并新增选中航点高亮样式与回归测试。
+- 清理 `dist/webui.js` 中 5 个历史遗留未引用 CSS 类。
+
 ## [0.9.0]
 
 - **默认纯文字与外部工具零推荐**：`DEFAULTS.fishxDrawTool` 默认留空（`''`），`draw-config` 默认模式调整为 `'none'`；仅当用户显式配置外部工具名并开启 `delegate`、或配置直连 API / 本地 ComfyUI / SD WebUI 时才生图，彻底不向未安装外部生图插件的用户推荐外部工具名。
