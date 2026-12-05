@@ -29,7 +29,7 @@ try {
   const dry = await fishxGo({ sport: '羽毛球', dryRun: true }, env);
   assert.equal(dry.ok, true);
   assert.equal(dry.sport.id, 'badminton');
-  assert.equal('draw' in dry, false);
+  assert.equal(dry.draw, null);
   assert.equal('scene' in dry, false);
   assert.deepEqual(await loadRecent(root), []);
 

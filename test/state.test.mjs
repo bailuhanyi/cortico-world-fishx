@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from '
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import sports from '../src/data/sports.json' with { type: 'json' };
-import { loadRecent, loadState, recordImageForLatestPlay, recordPlay } from '../src/state.js';
+import { deletePreset, exportSportPack, loadRecent, loadState, recordImageForLatestPlay, recordPlay, savePreset } from '../src/state.js';
 
 const root = await mkdtemp(join(tmpdir(), 'fishx-state-test-'));
 try {
@@ -177,4 +177,126 @@ for (const loadFirst of [true, false]) {
   });
 }
 
-console.log('state tests passed (including souvenir healing, write-back, preservation, no-rewrite and concurrency)');
+await withStateFixture(async ({ directory, stateFile }) => {
+  const recent = [
+    { id: 'surfing', at: new Date(2026, 10, 30, 23, 59).toISOString() },
+    { id: 'surfing', at: new Date(2026, 11, 1, 0, 1).toISOString() },
+    { id: 'surfing', at: new Date(2026, 11, 1, 23, 59).toISOString() },
+    { id: 'surfing', at: 'invalid-date' },
+  ];
+  const contents = JSON.stringify({ schemaVersion: 3, recent, profile: { totalPlays: 300 } });
+  await writeFile(stateFile, contents);
+  const sentinel = new Date('2000-01-01T00:00:00Z');
+  await utimes(stateFile, sentinel, sentinel);
+  const before = await stat(stateFile);
+  for (let index = 0; index < 2; index += 1) {
+    const state = await loadState(directory);
+    assert.deepEqual(state.dailyCounts, { '2026-11-30': 1, '2026-12-01': 2 });
+    assert.equal(state.dailyCountsStart, '2026-11-30');
+    assert.deepEqual(state.presets, []);
+    assert.equal(state.profile.totalPlays, 300);
+  }
+  assert.equal(await readFile(stateFile, 'utf8'), contents);
+  assert.equal((await stat(stateFile)).mtimeMs, before.mtimeMs);
+  await recordPlay(directory, 'surfing', 'new', { at: new Date(2026, 11, 1, 23, 59).toISOString() });
+  const persisted = JSON.parse(await readFile(stateFile, 'utf8'));
+  assert.deepEqual(persisted.dailyCounts, { '2026-11-30': 1, '2026-12-01': 3 });
+  assert.equal(persisted.dailyCountsStart, '2026-11-30');
+  assert.deepEqual((await loadState(directory)).dailyCounts, persisted.dailyCounts);
+  assert.deepEqual(await readdir(join(directory, 'fish-x')), ['state.json']);
+});
+
+await withStateFixture(async ({ directory, stateFile }) => {
+  await writeFile(stateFile, JSON.stringify({ schemaVersion: 3, recent: [] }));
+  assert.equal((await loadState(directory)).dailyCountsStart, null);
+  const contents = await readFile(stateFile, 'utf8');
+  await recordPlay(directory, 'surfing', 'preview', { dryRun: true });
+  assert.equal(await readFile(stateFile, 'utf8'), contents);
+  await Promise.all(Array.from({ length: 84 }, (_, index) => recordPlay(directory, 'surfing', `day-${index}`, {
+    at: new Date(2026, 8, 1 + index, 0, 1).toISOString(),
+  })));
+  const state = await loadState(directory);
+  assert.equal(state.recent.length, 50);
+  assert.equal(Object.keys(state.dailyCounts).length, 84);
+  assert.ok(Object.values(state.dailyCounts).every(count => count === 1));
+  assert.equal(state.dailyCountsStart, '2026-09-01');
+  await Promise.all(Array.from({ length: 8 }, () => recordPlay(directory, 'surfing', 'same-day', {
+    at: new Date(2026, 8, 1, 23, 59).toISOString(),
+  })));
+  const persisted = JSON.parse(await readFile(stateFile, 'utf8'));
+  assert.equal(persisted.dailyCounts['2026-09-01'], 9);
+  assert.equal(Object.values(persisted.dailyCounts).reduce((sum, count) => sum + count, 0), 92);
+  assert.equal(persisted.recent.length, 50);
+});
+
+await withStateFixture(async ({ directory, stateFile }) => {
+  await writeFile(stateFile, JSON.stringify({
+    schemaVersion: 3, recent: [{ id: 'surfing', at: new Date().toISOString() }],
+    dailyCounts: { '2026-02-30': 3, '2026-12-01': 12, '2026-12-02': -1, '2026-12-03': '2' },
+    dailyCountsStart: 'invalid',
+  }));
+  const state = await loadState(directory);
+  assert.deepEqual(state.dailyCounts, { '2026-12-01': 12 });
+  assert.equal(state.dailyCountsStart, '2026-12-01');
+});
+
+await withStateFixture(async ({ directory, stateFile }) => {
+  const saved = await savePreset(directory, { name: '  晴空出发  ' });
+  assert.match(saved[0].id, /^[a-z0-9-]+$/u);
+  assert.deepEqual(saved[0], { id: saved[0].id, name: '晴空出发', weather: '', gear: '', packItemId: '' });
+  await savePreset(directory, { id: saved[0].id, name: '星夜', weather: 'starry-twilight', gear: 'aurora-paint', packItemId: 'wind-goggles' });
+  assert.equal((await loadState(directory)).presets.length, 1);
+  const before = await readFile(stateFile, 'utf8');
+  for (const value of [null, {}, { name: '' }, { name: '  ' }, { name: '风'.repeat(25) },
+    { name: '风', id: '' }, { name: '风', id: 'invalid id' }, { name: '风', weather: 'rain' },
+    { name: '风', gear: 'missing' }, { name: '风', packItemId: 'missing' }, { name: '风', weather: null }]) {
+    await assert.rejects(savePreset(directory, value), TypeError);
+  }
+  assert.equal(await readFile(stateFile, 'utf8'), before);
+  const results = await Promise.allSettled(Array.from({ length: 8 }, (_, index) => savePreset(directory, { id: `preset-${index}`, name: '风'.repeat(24) })));
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 5);
+  assert.equal(results.filter(result => result.status === 'rejected').length, 3);
+  assert.equal((await loadState(directory)).presets.length, 6);
+  assert.equal((await savePreset(directory, { id: saved[0].id, name: '可更新满额预设' })).length, 6);
+  const deleted = await deletePreset(directory, saved[0].id);
+  assert.equal(deleted.length, 5);
+  assert.deepEqual(await deletePreset(directory, saved[0].id), deleted);
+  await assert.rejects(deletePreset(directory, ''), TypeError);
+  const seeded = await loadState(directory);
+  seeded.presets = [...deleted, deleted[0], { id: 'bad', name: ' ' },
+    { id: 'extra', name: '新预设' }, { id: 'overflow', name: '超过六组' }];
+  await writeFile(stateFile, JSON.stringify(seeded));
+  const cleaned = (await loadState(directory)).presets;
+  assert.equal(cleaned.length, 6);
+  assert.equal(new Set(cleaned.map(item => item.id)).size, 6);
+  assert.equal(cleaned.at(-1).id, 'extra');
+});
+
+{
+  const location = { id: 'custom-coast', name: '海岸', region: '海湾', scenery: '蔚蓝海风' };
+  const state = {
+    customSports: [{ id: 'custom-one', name: '一号' }, { id: 'custom-two', name: '二号' }],
+    customLocations: { 'custom-one': [location], 'custom-two': [location], surfing: [location] },
+  };
+  for (const options of [{}, { sportIds: undefined }, { sportIds: null }]) {
+    const pack = exportSportPack(state, options);
+    assert.deepEqual(pack.customSports, state.customSports);
+    assert.deepEqual(pack.customLocations, state.customLocations);
+  }
+  const selected = exportSportPack(state, { sportIds: ['custom-one', 'surfing', 'custom-one', 'unknown'] });
+  assert.deepEqual(selected.customSports, [state.customSports[0]]);
+  assert.deepEqual(selected.customLocations, { 'custom-one': [location], surfing: [location] });
+  const builtinOnly = exportSportPack(state, { sportIds: ['surfing'] });
+  assert.deepEqual(builtinOnly.customSports, []);
+  assert.deepEqual(builtinOnly.customLocations, { surfing: [location] });
+  const empty = exportSportPack(state, { sportIds: [] });
+  assert.deepEqual(empty.customSports, []);
+  assert.deepEqual(empty.customLocations, {});
+  selected.customSports[0].name = 'changed';
+  selected.customLocations.surfing[0].name = 'changed';
+  assert.equal(state.customSports[0].name, '一号');
+  assert.equal(state.customLocations.surfing[0].name, '海岸');
+  for (const sportIds of ['custom-one', {}, [12]]) assert.throws(() => exportSportPack(state, { sportIds }), TypeError);
+}
+
+console.log('state tests passed (including souvenir healing, daily counts, legacy backfill, presets and selected export)');

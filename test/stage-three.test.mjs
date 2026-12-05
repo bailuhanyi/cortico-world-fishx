@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import definition from '../src/index.js';
 import { loadState, recordPlay, withPlayLock } from '../src/state.js';
+import { saveDrawConfig } from '../src/draw.js';
 import './stage-four.test.mjs';
 
 const DETAIL_KEYS = ['weather', 'outcome', 'gear', 'souvenir'];
@@ -40,7 +41,7 @@ async function fixture(context, action) {
 test('v0.5.0 preserves nine localized settings and matching generated event metadata', async context => {
   const metadata = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const described = JSON.parse(await readFile(new URL('../describe.json', import.meta.url), 'utf8'));
-  assert.equal(metadata.version, '0.8.2');
+  assert.equal(metadata.version, '0.9.0');
   assert.deepEqual(described.events, definition.describe.events);
   await fixture(context, async ({ create }) => {
     const defaults = definition.defaults();
@@ -91,7 +92,7 @@ test('intervals default to eight hours, normalize invalid values and avoid timer
   });
 });
 
-for (const drawTool of ['', 'imggen_draw']) {
+for (const drawTool of ['', 'custom_draw']) {
   test(`automatic outings persist normal gameplay and deliver postcards (${drawTool || 'text only'})`, async context => {
     await fixture(context, async ({ create, timers, directory }) => {
       const events = [];
@@ -99,6 +100,7 @@ for (const drawTool of ['', 'imggen_draw']) {
       const world = create({ fishxAutoOuting: true, fishxDrawTool: drawTool, fishxNoRepeat: 3, fishxSend: false, fishxRef: '角色' });
       await world.start(host);
       assert.deepEqual(await readdir(directory), []);
+      if (drawTool) await saveDrawConfig(directory, { mode: 'delegate' });
       for (let count = 1; count <= 4; count += 1) {
         await timers[0].callback();
         const state = await loadState(directory);
@@ -124,7 +126,7 @@ for (const drawTool of ['', 'imggen_draw']) {
         assert.ok(story.souvenir.id);
         assert.deepEqual(details(state.recent.at(-1)), details(story));
         if (drawTool) {
-          assert.match(event.text, /draw.tool: imggen_draw/u);
+          assert.match(event.text, /draw.tool: custom_draw/u);
           assert.match(event.text, /draw.send: false/u);
           assert.match(event.text, /draw.characters: \["角色"\]/u);
           assert.ok(event.text.includes(state.recent.at(-1).prompt));

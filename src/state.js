@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import builtinSports from './data/sports.json' with { type: 'json' };
+import { GEAR_POOL, WEATHER_POOL } from './prompt.js';
 
 const HISTORY_LIMIT = 50;
 const pendingPlays = new Map();
@@ -75,6 +76,9 @@ function emptyState() {
   return {
     schemaVersion: 3,
     recent: [],
+    dailyCounts: {},
+    dailyCountsStart: null,
+    presets: [],
     captionRounds: {},
     images: {},
     customSports: [],
@@ -242,6 +246,55 @@ function cleanDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
 }
 
+export function localDate(now) {
+  return `${String(now.getFullYear()).padStart(4, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function cleanDailyCounts(value, recent) {
+  const dailyCounts = {};
+  if (value.dailyCounts === undefined) {
+    for (const entry of recent) {
+      const date = new Date(entry.at);
+      if (!Number.isFinite(date.getTime())) continue;
+      const day = cleanDate(localDate(date));
+      if (day) dailyCounts[day] = (dailyCounts[day] ?? 0) + 1;
+    }
+  } else if (isRecord(value.dailyCounts)) {
+    for (const [day, count] of Object.entries(value.dailyCounts)) {
+      if (cleanDate(day) && Number.isSafeInteger(count) && count > 0) dailyCounts[day] = count;
+    }
+  }
+  const earliest = Object.keys(dailyCounts).sort()[0] ?? null;
+  const storedStart = value.dailyCounts === undefined ? null : cleanDate(value.dailyCountsStart);
+  return { dailyCounts, dailyCountsStart: storedStart && (!earliest || storedStart < earliest) ? storedStart : earliest };
+}
+
+function validatePreset(value) {
+  if (!isRecord(value) || typeof value.id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value.id)
+    || value.id.length > 64 || typeof value.name !== 'string' || !value.name.trim()
+    || [...value.name.trim()].length > 24 || /[\u0000-\u001f\u007f-\u009f]/u.test(value.name)) {
+    throw new TypeError('预设 id 或名称无效，名称须为 1–24 字');
+  }
+  const preset = { id: value.id, name: value.name.trim() };
+  for (const [key, pool] of [['weather', WEATHER_POOL], ['gear', GEAR_POOL], ['packItemId', PACK_ITEMS]]) {
+    const selected = value[key] === undefined ? '' : value[key];
+    if (selected !== '' && !pool.some(item => item.id === selected)) throw new TypeError(`预设 ${key} 无效`);
+    preset[key] = selected;
+  }
+  return preset;
+}
+
+function cleanPresets(value) {
+  const presets = new Map();
+  for (const entry of Array.isArray(value) ? value : []) {
+    try {
+      const preset = validatePreset(entry);
+      if (!presets.has(preset.id) && presets.size < 6) presets.set(preset.id, preset);
+    } catch {}
+  }
+  return [...presets.values()];
+}
+
 function cleanProgress(value) {
   const streak = isRecord(value.streak) ? value.streak : {};
   const daily = isRecord(value.daily) ? value.daily : {};
@@ -312,7 +365,7 @@ async function readState(dataDir) {
         ['sportId', typeof entry.sportId === 'string' ? entry.sportId : entry.id],
         ['tripId', typeof entry.tripId === 'string' && entry.tripId ? entry.tripId
           : `legacy-${createHash('sha256').update(JSON.stringify([entry.id, entry.at, entry.caption, index])).digest('hex').slice(0, 24)}`],
-        ...['sportName', 'caption', 'prompt', 'image', 'weather', 'outcome', 'domain', 'domainLevel', 'leveledUp', 'souvenir', 'gear', 'location', 'storyContext', 'totalPlays', 'sportCount', 'packItem', 'companionNote', 'userReaction', 'expedition']
+        ...['sportName', 'caption', 'prompt', 'image', 'weather', 'outcome', 'domain', 'domainLevel', 'leveledUp', 'souvenir', 'gear', 'location', 'storyContext', 'totalPlays', 'sportCount', 'packItem', 'companionNote', 'userReaction', 'expedition', 'mood']
           .filter(key => entry[key] !== undefined)
           .map(key => [key, entry[key]]),
       ]))
@@ -339,6 +392,8 @@ async function readState(dataDir) {
     state = {
       schemaVersion: 3,
       recent,
+      ...cleanDailyCounts(parsed, recent),
+      presets: cleanPresets(parsed.presets),
       ...(isRecord(parsed.last) ? { last: parsed.last } : {}),
       captionRounds,
       images,
@@ -370,13 +425,18 @@ export async function loadRecent(dataDir) {
   return (await loadState(dataDir)).recent.map(entry => ({ ...entry }));
 }
 
-export function exportSportPack(state = {}) {
+export function exportSportPack(state = {}, options = {}) {
+  if (options.sportIds != null && (!Array.isArray(options.sportIds)
+    || options.sportIds.some(id => typeof id !== 'string'))) throw new TypeError('sportIds 必须是运动 id 数组');
+  const selected = options.sportIds == null ? null : new Set(options.sportIds);
   return {
     format: 'cortico-fishx-sport-pack',
     version: 1,
     exportedAt: new Date().toISOString(),
-    customSports: structuredClone(Array.isArray(state.customSports) ? state.customSports : []),
-    customLocations: structuredClone(cleanCustomLocations(state.customLocations)),
+    customSports: structuredClone((Array.isArray(state.customSports) ? state.customSports : [])
+      .filter(sport => selected === null || selected.has(sport.id))),
+    customLocations: structuredClone(Object.fromEntries(Object.entries(cleanCustomLocations(state.customLocations))
+      .filter(([sportId]) => selected === null || selected.has(sportId)))),
   };
 }
 
@@ -483,7 +543,35 @@ export function withPlayLock(dataDir, action) {
 }
 
 export function recordPlay(dataDir, id, caption, metadata = {}) {
+  if (metadata.dryRun === true) return loadRecent(dataDir);
   return withLock(pendingWrites, dataDir, () => writePlay(dataDir, id, caption, metadata));
+}
+
+export function savePreset(dataDir, value) {
+  return withLock(pendingWrites, dataDir, async () => {
+    const preset = validatePreset(isRecord(value) ? { ...value, id: value.id ?? randomUUID() } : value);
+    const state = await readState(dataDir);
+    const index = state.presets.findIndex(item => item.id === preset.id);
+    if (index >= 0) state.presets[index] = preset;
+    else {
+      if (state.presets.length >= 6) throw new RangeError('最多保存 6 组行囊预设');
+      state.presets.push(preset);
+    }
+    await persistState(dataDir, state);
+    return structuredClone(state.presets);
+  });
+}
+
+export function deletePreset(dataDir, id) {
+  return withLock(pendingWrites, dataDir, async () => {
+    if (typeof id !== 'string' || !id.trim()) throw new TypeError('预设 id 必须是非空文本');
+    const state = await readState(dataDir);
+    const index = state.presets.findIndex(item => item.id === id);
+    if (index < 0) return structuredClone(state.presets);
+    state.presets.splice(index, 1);
+    await persistState(dataDir, state);
+    return structuredClone(state.presets);
+  });
 }
 
 export function recordImageForLatestPlay(dataDir, image) {
@@ -636,6 +724,10 @@ async function writePlay(dataDir, id, caption, metadata = {}) {
   const state = await readState(dataDir);
   const sportId = String(metadata.sportId ?? id);
   const at = metadata.at ?? new Date().toISOString();
+  const day = cleanDate(localDate(new Date(at)));
+  if (!day) throw new TypeError('运动记录时间无效');
+  state.dailyCounts[day] = (state.dailyCounts[day] ?? 0) + 1;
+  if (!state.dailyCountsStart || day < state.dailyCountsStart) state.dailyCountsStart = day;
   const recentEntry = {
     id: sportId,
     sportId,
@@ -644,11 +736,12 @@ async function writePlay(dataDir, id, caption, metadata = {}) {
     ...(typeof metadata.sportName === 'string' ? { sportName: metadata.sportName } : {}),
     ...(typeof caption === 'string' ? { caption } : {}),
     ...(typeof metadata.prompt === 'string' ? { prompt: metadata.prompt } : {}),
-    ...Object.fromEntries(['weather', 'outcome', 'domain', 'domainLevel', 'leveledUp', 'souvenir', 'gear', 'location', 'storyContext', 'totalPlays', 'sportCount', 'packItem', 'companionNote', 'expedition']
+    ...Object.fromEntries(['weather', 'outcome', 'domain', 'domainLevel', 'leveledUp', 'souvenir', 'gear', 'location', 'storyContext', 'totalPlays', 'sportCount', 'packItem', 'companionNote', 'expedition', 'mood']
       .filter(key => metadata[key] !== undefined)
       .map(key => [key, metadata[key]])),
   };
   state.recent.push(recentEntry);
+  state.last = { ...recentEntry };
   if (typeof caption === 'string') {
     const used = Object.hasOwn(state.captionRounds, sportId) ? state.captionRounds[sportId] : [];
     const nextRound = used.includes(caption) ? [caption] : [...used, caption];

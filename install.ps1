@@ -58,7 +58,7 @@ WriteJsonNoBom $extPackage ($pkg | ConvertTo-Json -Depth 30)
 if ($null -eq $config.worlds) { $config | Add-Member -MemberType NoteProperty -Name worlds -Value ([pscustomobject]@{}) -Force }
 if ($null -eq $config.worlds.fishx) { $config.worlds | Add-Member -MemberType NoteProperty -Name fishx -Value ([pscustomobject]@{}) -Force }
 $section = $config.worlds.fishx
-$defaults = [ordered]@{ enabled = $true; fishxRef = ''; fishxCard = ''; fishxStyle = ''; fishxNoRepeat = 3; fishxSend = $true; fishxSports = ''; fishxDrawTool = 'imggen_draw'; fishxImageSource = ''; fishxAutoOuting = $false; fishxAutoOutingHours = 8 }
+$defaults = [ordered]@{ enabled = $true; fishxRef = ''; fishxCard = ''; fishxStyle = ''; fishxNoRepeat = 3; fishxSend = $true; fishxSports = ''; fishxDrawTool = ''; fishxImageSource = ''; fishxAutoOuting = $false; fishxAutoOutingHours = 8 }
 foreach ($key in $defaults.Keys) { if (-not (@($section.PSObject.Properties.Name) -contains $key)) { $section | Add-Member -MemberType NoteProperty -Name $key -Value $defaults[$key] } }
 $section | Add-Member -MemberType NoteProperty -Name enabled -Value $true -Force
 WriteJsonNoBom $configPath ($config | ConvertTo-Json -Depth 60)

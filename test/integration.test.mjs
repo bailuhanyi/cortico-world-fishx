@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import definition from '../src/index.js';
 import { resolveSports } from '../src/tools.js';
 import { loadRecent, loadState, recordPlay } from '../src/state.js';
+import { saveDrawConfig } from '../src/draw.js';
 
 async function fixture(action) {
   const root = await fsp.mkdtemp(join(tmpdir(), 'fishx-integration-'));
@@ -94,9 +95,29 @@ test('create, tool declaration and lifecycle do no file IO or scheduling', async
   });
 });
 
-test('real World handlers return eighteen sports and a complete default delegation receipt', async () => {
+test('fully default World handlers return text-only receipts without recommending external tools', async () => {
   await fixture(async root => {
-    const world = definition.create({ dataDir: root, cfg: {} });
+    for (const config of [{}, definition.defaults()]) {
+      const world = definition.create({ dataDir: root, cfg: { worlds: { fishx: config } } });
+      const go = world.tools().find(tool => tool.name === 'fishx_go');
+      const receipt = unwrap(await go.handler({ sport: 'skydiving', dryRun: true }));
+      assert.equal(receipt.ok, true);
+      assert.equal(receipt.draw, null);
+      assert.ok(receipt.caption);
+      assert.match(receipt.note, /纯文字模式/u);
+      assert.doesNotMatch(JSON.stringify(receipt), /imggen_draw|custom_draw/u);
+      const state = await world.webUi().invoke('play', 'state', []);
+      assert.equal(state.config.drawTool, '');
+      assert.equal(state.drawConfig.mode, 'none');
+    }
+    assert.deepEqual(await fsp.readdir(root), []);
+  });
+});
+
+test('real World handlers return eighteen sports and a complete explicit delegation receipt', async () => {
+  await fixture(async root => {
+    await saveDrawConfig(root, { mode: 'delegate' });
+    const world = definition.create({ dataDir: root, cfg: { fishxDrawTool: 'custom_draw' } });
     const promptDocs = world.webUi('zh').promptDocs;
     assert.equal(promptDocs.length, 1);
     const [promptDoc] = promptDocs;
@@ -124,7 +145,7 @@ test('real World handlers return eighteen sports and a complete default delegati
     const receipt = JSON.parse(successfulOut.text);
     assert.equal(receipt.ok, true);
     assert.deepEqual(receipt.sport, { id: 'skydiving', name: '跳伞', tag: '空中' });
-    assert.equal(receipt.draw.tool, 'imggen_draw');
+    assert.equal(receipt.draw.tool, 'custom_draw');
     assert.equal(receipt.draw.send, true);
     assert.equal(receipt.draw.outfits.length, 1);
     assert.ok(receipt.draw.props.length > 0);
@@ -151,22 +172,23 @@ test('real World handlers return eighteen sports and a complete default delegati
 
     assert.deepEqual((await tools.fishx_list({ view: 'sport', id: '冲浪' })).sport, preset[3]);
     assert.deepEqual(await tools.fishx_list({ view: 'history' }), { ok: true, history: [] });
-    assert.deepEqual(await fsp.readdir(root), []);
+    assert.deepEqual(await fsp.readdir(join(root, 'fish-x')), ['draw-config.json']);
   });
 });
 
 test('configured drawing name and text mode work through the World entry point', async () => {
   await fixture(async root => {
-    const custom = await handlers(root, { fishxDrawTool: 'local_art', fishxRef: '鱼参考', fishxSend: false })
+    await saveDrawConfig(root, { mode: 'delegate' });
+    const custom = await handlers(root, { fishxDrawTool: 'custom_draw', fishxRef: '鱼参考', fishxSend: false })
       .fishx_go({ sport: 'surfing', dryRun: true });
-    assert.equal(custom.draw.tool, 'local_art');
+    assert.equal(custom.draw.tool, 'custom_draw');
     assert.equal(custom.draw.send, false);
     assert.deepEqual(custom.draw.characters, ['鱼参考']);
     const text = await handlers(root, { fishxDrawTool: '  ' }).fishx_go({ sport: 'surfing', dryRun: true });
     assert.equal(text.ok, true);
     assert.equal('draw' in text, false);
     assert.match(text.note, /纯文字模式/);
-    assert.deepEqual(await fsp.readdir(root), []);
+    assert.deepEqual(await fsp.readdir(join(root, 'fish-x')), ['draw-config.json']);
   });
 });
 

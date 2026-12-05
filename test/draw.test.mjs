@@ -1,7 +1,7 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { after } from 'node:test';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { executeDirectDraw, generateImage, injectComfyWorkflow, loadDrawConfig, publicDrawConfig, saveDrawConfig, testDrawConnection } from '../src/draw.js';
@@ -19,9 +19,51 @@ const response = (body, { status = 200, contentType = 'application/json' } = {})
 });
 
 try {
+  test('missing and invalid saved modes default to none while valid existing modes are preserved', async () => {
+    const dataDir = join(root, 'saved-modes');
+    assert.equal((await loadDrawConfig(dataDir)).mode, 'none');
+    await mkdir(join(dataDir, 'fish-x'), { recursive: true });
+    for (const mode of [undefined, null, '', 'invalid', 'none', 'delegate', 'api', 'local']) {
+      const serialized = JSON.stringify({ mode, apiModel: 'existing-model' });
+      const path = join(dataDir, 'fish-x', 'draw-config.json');
+      await writeFile(path, serialized);
+      const loaded = await loadDrawConfig(dataDir);
+      assert.equal(loaded.mode, ['none', 'delegate', 'api', 'local'].includes(mode) ? mode : 'none');
+      assert.equal(loaded.apiModel, 'existing-model');
+      assert.equal(await readFile(path, 'utf8'), serialized, 'loading must not rewrite existing settings');
+    }
+  });
+
+  test('delegation requires both delegate mode and an explicitly configured non-empty tool name', async () => {
+    const dataDir = join(root, 'delegation-conditions');
+    const env = {
+      dataDir,
+      sports: [{ id: 'sport-a', name: 'Sport A', tag: 'tag', domain: 'air', props: [], captions: ['caption'], souvenirs: [] }],
+      buildPrompt: async () => 'generated prompt',
+      pickCaption: async () => 'caption',
+      fetchImpl: async () => { throw new Error('preview must not fetch'); },
+    };
+    for (const mode of [undefined, 'none', 'delegate', 'api', 'local']) {
+      if (mode !== undefined) await saveDrawConfig(dataDir, { mode });
+      for (const tool of [undefined, null, '', '   ', ' custom_draw ']) {
+        const config = tool === undefined ? {} : { fishxDrawTool: tool };
+        const receipt = await fishxGo({ sport: 'sport-a', dryRun: true }, { ...env, config });
+        assert.equal(receipt.ok, true);
+        if (mode === 'delegate' && typeof tool === 'string' && tool.trim()) {
+          assert.equal(receipt.draw.tool, 'custom_draw');
+        } else {
+          assert.equal(receipt.draw ?? null, null);
+          assert.doesNotMatch(JSON.stringify(receipt), /imggen_draw|custom_draw/u);
+        }
+        const state = await fishxState({ ...env, config });
+        assert.equal(state.config.drawTool, tool == null ? '' : tool.trim());
+      }
+    }
+  });
+
   test('draw config persists while protecting API keys', async () => {
     const initial = await loadDrawConfig(root);
-    assert.equal(initial.mode, 'delegate');
+    assert.equal(initial.mode, 'none');
     assert.equal(initial.apiSize, '1024x1024');
     assert.equal('delegateTool' in initial, false);
     await saveDrawConfig(root, { mode: 'api', apiKey: 'sk-test1234', apiModel: 'image-model' });
@@ -265,12 +307,12 @@ try {
     await saveDrawConfig(dataDir, { mode: 'delegate', delegateTool: 'stale-modal-tool' });
     const result = await fishxGo({ sport: 'sport-a', dryRun: true }, {
       dataDir,
-      config: { fishxDrawTool: 'plugin-configured-tool' },
+      config: { fishxDrawTool: 'custom_draw' },
       sports: [{ id: 'sport-a', name: 'Sport A', tag: 'tag', domain: 'air', props: [], captions: ['caption'], souvenirs: [] }],
       buildPrompt: async () => 'generated prompt',
       pickCaption: async () => 'caption',
     });
-    assert.equal(result.draw.tool, 'plugin-configured-tool');
+    assert.equal(result.draw.tool, 'custom_draw');
     assert.equal('delegateTool' in await loadDrawConfig(dataDir), false);
   });
 

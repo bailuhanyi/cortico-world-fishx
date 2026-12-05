@@ -1,6 +1,6 @@
 {
   "name": "cortico-world-fishx",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "author": "青",
   "description": "青空极限运动：内置 18 项极限运动与世界知名地标，支持自建运动及导入导出、五域熟练度成长、每日挑战打卡、季节限定活动与明信片 PNG 合成；支持委派插件、直连 API（OpenAI/Gemini）及本地 ComfyUI 出图，纯文字也可完整游玩，数据只存本机 fish-x/。",
   "type": "module",

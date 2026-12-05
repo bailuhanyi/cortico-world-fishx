@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import sports from '../src/data/sports.json' with { type: 'json' };
 import { WEATHER_POOL } from '../src/prompt.js';
-import { loadState, recordImageForLatestPlay, recordPlay } from '../src/state.js';
+import { EXPEDITIONS, loadState, recordImageForLatestPlay, recordPlay, withPlayLock } from '../src/state.js';
 import { ACHIEVEMENT_CATALOG, computePersonality, fishxGo, fishxInvoke, fishxList, fishxState, getDailyChallenge } from '../src/tools.js';
 
 const DOMAINS = ['air', 'water', 'snow', 'rock', 'park'];
@@ -15,6 +15,161 @@ const VIEW_KEYS = ['dailyChallenge', 'streak', 'achievements', 'achievementCatal
 const progress = state => Object.fromEntries(PROGRESS_KEYS.map(key => [key, state[key]]));
 const view = state => Object.fromEntries(VIEW_KEYS.map(key => [key, state[key]]));
 const RealDate = Date;
+
+test('v0.9 moods persist in history and last, preview is read-only and invalid moods fail', async context => {
+  await fixture(context, async ({ directory, env, stateFile }) => {
+    const initial = await fishxState(env);
+    assert.ok(initial.moodOptions.length >= 4 && initial.moodOptions.length <= 5);
+    assert.equal(new Set(initial.moodOptions.map(item => item.id)).size, initial.moodOptions.length);
+    assert.deepEqual(initial.dailyCounts, {});
+    assert.equal(initial.dailyCountsStart, null);
+    assert.deepEqual(await readdir(directory), []);
+    for (const option of initial.moodOptions) {
+      assert.ok(option.label && option.note);
+      const preview = await fishxGo({ sport: 'surfing', mood: option.id, dryRun: true }, env);
+      assert.equal(preview.ok, true);
+      assert.deepEqual(preview.storyContext.mood, option);
+      assert.deepEqual(await readdir(directory), []);
+    }
+    for (const option of initial.moodOptions) {
+      const result = await fishxInvoke('play', [{ sport: 'surfing', mood: option.id, packItemId: '' }], env);
+      assert.equal(result.ok, true);
+      assert.deepEqual(result.receipt.storyContext.mood, option);
+      const state = await loadState(directory);
+      assert.equal(state.recent.at(-1).mood, option.id);
+      assert.deepEqual(state.recent.at(-1).storyContext.mood, option);
+      assert.equal(state.last.mood, option.id);
+      const viewState = await fishxState(env);
+      assert.equal(viewState.last.mood, option.id);
+      assert.equal(viewState.history.at(-1).mood, option.id);
+      assert.equal((await fishxInvoke('history', [], env)).items.at(-1).mood, option.id);
+    }
+    const before = await readFile(stateFile, 'utf8');
+    for (const mood of ['invalid', ' ', 42, {}, false]) {
+      assert.equal((await fishxGo({ mood }, env)).ok, false);
+      assert.equal((await fishxInvoke('play', [{ mood, dryRun: true }], env)).ok, false);
+    }
+    await fishxGo({ mood: 'chill', dryRun: true }, env);
+    assert.equal(await readFile(stateFile, 'utf8'), before);
+    const state = await fishxState(env);
+    assert.deepEqual(state.dailyCounts, { '2026-12-02': initial.moodOptions.length });
+    assert.equal(state.dailyCountsStart, '2026-12-02');
+    state.dailyCounts['2026-12-02'] = 999;
+    state.moodOptions[0].label = 'changed';
+    const fresh = await fishxState(env);
+    assert.equal(fresh.dailyCounts['2026-12-02'], initial.moodOptions.length);
+    assert.deepEqual(fresh.moodOptions, initial.moodOptions);
+    for (const mood of [undefined, null, '']) {
+      assert.equal((await fishxGo({ mood }, env)).ok, true);
+      assert.equal(Object.hasOwn((await loadState(directory)).recent.at(-1), 'mood'), false);
+      assert.equal(Object.hasOwn((await fishxState(env)).last, 'mood'), false);
+    }
+  });
+});
+
+test('v0.9 preset RPCs serialize with plays, enforce limits and return independent copies', async context => {
+  await fixture(context, async ({ directory, env, stateFile }) => {
+    let release;
+    let entered;
+    const enteredLock = new Promise(resolve => { entered = resolve; });
+    const gate = new Promise(resolve => { release = resolve; });
+    const held = withPlayLock(directory, async () => { entered(); await gate; });
+    await enteredLock;
+    let saved = false;
+    const saving = fishxInvoke('savePreset', [{ id: 'sea', name: '海风', weather: 'sunny-morning', gear: 'basic-suit', packItemId: 'sea-salt-candy' }], env)
+      .then(result => { saved = true; return result; });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(saved, false);
+    release();
+    await held;
+    const result = await saving;
+    assert.equal(result.ok, true);
+    assert.equal(result.presets.length, 1);
+    const selected = result.presets[0];
+    assert.equal((await fishxGo({ sport: 'surfing', ...selected }, env)).ok, true);
+    const before = await readFile(stateFile, 'utf8');
+    for (const params of [{ name: '' }, { name: '海'.repeat(25) }, { name: '海', gear: 'invalid' },
+      { name: '海', weather: 'invalid' }, { name: '海', packItemId: 'invalid' }]) {
+      assert.equal((await fishxInvoke('savePreset', [params], env)).ok, false);
+    }
+    assert.equal(await readFile(stateFile, 'utf8'), before);
+    const concurrent = await Promise.all(Array.from({ length: 7 }, (_, index) => fishxInvoke('savePreset', [{ name: `预设${index}` }], env)));
+    assert.equal(concurrent.filter(item => item.ok).length, 5);
+    assert.equal((await fishxInvoke('savePreset', [{ ...selected, name: '改名' }], env)).presets.length, 6);
+    result.presets[0].name = 'changed';
+    const viewState = await fishxState(env);
+    assert.equal(viewState.presets[0].name, '改名');
+    viewState.presets[0].name = 'changed again';
+    assert.equal((await loadState(directory)).presets[0].name, '改名');
+    const deleted = await fishxInvoke('deletePreset', [{ id: 'sea' }], env);
+    assert.equal(deleted.ok, true);
+    assert.equal(deleted.presets.length, 5);
+    assert.ok(!deleted.presets.some(item => item.id === 'sea'));
+    assert.equal((await fishxInvoke('deletePreset', [{}], env)).ok, false);
+    assert.equal((await loadState(directory)).profile.totalPlays, 1);
+  });
+});
+
+test('v0.9 collection catalog includes every builtin clue and unlocks without polluting collections', async context => {
+  await fixture(context, async ({ directory, env, save }) => {
+    const initial = await fishxState(env);
+    const catalog = initial.collectionCatalog;
+    assert.deepEqual(catalog.sports.map(item => item.id), sports.map(item => item.id));
+    assert.deepEqual(catalog.locations.map(item => item.id), sports.flatMap(item => item.locations.map(location => location.id)));
+    assert.deepEqual(catalog.souvenirs.map(item => item.id), sports.flatMap(item => item.souvenirs.map(souvenir => souvenir.id)));
+    for (const entries of Object.values(catalog)) {
+      for (const entry of entries) {
+        assert.equal(entry.unlocked, false);
+        assert.ok(entry.name && entry.clue.length > 10);
+        assert.ok(DOMAINS.includes(entry.domain));
+      }
+    }
+    assert.ok(catalog.sports.every(item => /季/u.test(item.clue) && /星夜/u.test(item.clue)));
+    for (const route of EXPEDITIONS) {
+      for (const stop of route.stops) {
+        const entry = catalog.locations.find(item => item.id === stop.locationId);
+        assert.ok(entry.expeditionIds.includes(route.id));
+        assert.ok(entry.clue.includes(route.name));
+      }
+    }
+    assert.deepEqual(initial.album, {});
+    assert.deepEqual(initial.souvenirs, {});
+    assert.deepEqual(initial.visitedLocations, {});
+    assert.deepEqual(await readdir(directory), []);
+    const seeded = await loadState(directory);
+    const sport = sports[0];
+    seeded.album[sport.id] = { count: 1 };
+    seeded.souvenirs[sport.souvenirs[0].id] = { ...sport.souvenirs[0], count: 1 };
+    seeded.visitedLocations[sport.locations[0].id] = { ...sport.locations[0], sportId: sport.id, count: 1 };
+    await save(seeded);
+    const viewState = await fishxState(env);
+    for (const [kind, id] of [['sports', sport.id], ['locations', sport.locations[0].id], ['souvenirs', sport.souvenirs[0].id]]) {
+      assert.deepEqual(viewState.collectionCatalog[kind].filter(item => item.unlocked).map(item => item.id), [id]);
+      viewState.collectionCatalog[kind][0].name = 'changed';
+    }
+    assert.equal((await fishxState(env)).collectionCatalog.sports[0].name, sport.name);
+    const persisted = await loadState(directory);
+    assert.deepEqual(persisted.album, seeded.album);
+    assert.deepEqual(persisted.souvenirs, seeded.souvenirs);
+    assert.equal(Object.hasOwn(persisted.visitedLocations[sport.locations[0].id], 'clue'), false);
+  });
+});
+
+test('v0.9 export RPC forwards selected IDs including builtin landmarks and empty selection', async context => {
+  await fixture(context, async ({ env, save }) => {
+    const location = { id: 'custom-beach', name: '海滩', region: '海边', scenery: '金色沙滩' };
+    const state = { schemaVersion: 3, recent: [], customSports: [{ id: 'custom-wave', name: '踏浪' }],
+      customLocations: { surfing: [location], 'custom-wave': [location] } };
+    await save(state);
+    for (const sportIds of [undefined, null, [], ['surfing'], ['custom-wave']]) {
+      const result = await fishxInvoke('exportSports', [{ sportIds }], env);
+      assert.equal(result.ok, true);
+      assert.deepEqual(result.pack.customSports, sportIds == null || sportIds.includes('custom-wave') ? state.customSports : []);
+      assert.deepEqual(Object.keys(result.pack.customLocations), sportIds == null ? ['surfing', 'custom-wave'] : sportIds);
+    }
+    assert.equal((await fishxInvoke('exportSports', [{ sportIds: 'surfing' }], env)).ok, false);
+  });
+});
 
 async function fixture(context, action) {
   const parent = resolve(tmpdir());

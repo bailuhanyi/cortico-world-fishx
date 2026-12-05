@@ -6,7 +6,7 @@ import {
   abandonExpedition, addCustomSport, EXPEDITIONS, exportSportPack, getSeasonState, importSportPack, locationsForSport, PACK_ITEMS,
   reactTrip as saveTripReaction, removeCustomSport, removeLocation, loadRecent, loadState, recordImageForLatestPlay,
   recordPlay, saveSportPackImport, setSeasonOverride, startExpedition as saveExpeditionStart, upsertLocation, withPlayLock,
-  saveImageBufferForLatestPlay,
+  saveImageBufferForLatestPlay, savePreset, deletePreset, localDate,
 } from './state.js';
 import { GEAR_POOL, WEATHER_POOL } from './prompt.js';
 import { executeDirectDraw, loadDrawConfig, publicDrawConfig, saveDrawConfig, testDrawConnection } from './draw.js';
@@ -48,12 +48,15 @@ export const ACHIEVEMENT_CATALOG = Object.freeze([
 const EXPEDITION_ACHIEVEMENTS = new Map(EXPEDITIONS.map(route => [route.id, `expedition-${route.id}`]));
 const PACK_ITEM_BY_ID = new Map(PACK_ITEMS.map(item => [item.id, item]));
 
+const MOOD_OPTIONS = Object.freeze([
+  { id: 'breezy', label: '吹海风', note: '让海风捎来一点轻盈，慢慢收藏沿途风景。' },
+  { id: 'energetic', label: '元气满满', note: '带着明亮的好心情，迎接今天的小冒险。' },
+  { id: 'chill', label: '慵懒晒太阳', note: '放慢脚步，在暖暖日光里享受片刻悠闲。' },
+  { id: 'curious', label: '好奇探险', note: '循着好奇心出发，看看下一站藏着什么惊喜。' },
+].map(item => Object.freeze(item)));
+
 function publicPersonality(profile, tendency = {}) {
   return { ...computePersonality(profile), tendency: { warmth: 0, courage: 0, joy: 0, ...tendency } };
-}
-
-function localDate(now) {
-  return `${String(now.getFullYear()).padStart(4, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 export function getDailyChallenge(sports, now = new Date()) {
@@ -320,10 +323,42 @@ function withinDirectory(directory, target) {
 }
 
 function historyDetails(entry) {
-  return Object.fromEntries(['tripId', 'weather', 'outcome', 'gear', 'souvenir', 'location', 'packItem', 'companionNote', 'userReaction', 'expedition']
+  return Object.fromEntries(['tripId', 'weather', 'outcome', 'gear', 'souvenir', 'location', 'packItem', 'companionNote', 'userReaction', 'expedition', 'mood']
     .filter(key => typeof entry[key] === 'string'
       || (entry[key] !== null && typeof entry[key] === 'object' && !Array.isArray(entry[key])))
     .map(key => [key, entry[key]]));
+}
+
+function collectionCatalog(state) {
+  const catalog = { sports: [], locations: [], souvenirs: [] };
+  for (const sport of builtinSports) {
+    const domainLabel = DOMAIN_TAGS[sport.domain];
+    const seasons = ['spring', 'summer', 'autumn', 'winter'].map(id => getSeasonState(id))
+      .filter(season => season.recommendedDomains.includes(sport.domain)).map(season => season.name);
+    const seasonClue = seasons.length ? `可在${seasons.join('、')}体验当季风景。` : '';
+    catalog.sports.push({
+      id: sport.id, name: sport.name, domain: sport.domain,
+      unlocked: (state.album[sport.id]?.count ?? 0) > 0,
+      clue: `体验${domainLabel}域的${sport.name}即可点亮运动图鉴。${seasonClue}也可选择星夜微光出发。`,
+    });
+    for (const location of sport.locations ?? []) {
+      const routes = EXPEDITIONS.filter(route => route.stops.some(stop => stop.sportId === sport.id && stop.locationId === location.id));
+      catalog.locations.push({
+        ...location, sportId: sport.id, sportName: sport.name, domain: sport.domain,
+        unlocked: (state.visitedLocations[location.id]?.count ?? 0) > 0,
+        expeditionIds: routes.map(route => route.id),
+        clue: `在${domainLabel}域体验${sport.name}，前往${location.region}的${location.name}打卡。${seasonClue}${routes.length ? `也是${routes.map(route => route.name).join('、')}的远征站点。` : ''}`,
+      });
+    }
+    for (const souvenir of sport.souvenirs ?? []) {
+      catalog.souvenirs.push({
+        ...souvenir, sportId: sport.id, sportName: sport.name, domain: sport.domain,
+        unlocked: (state.souvenirs[souvenir.id]?.count ?? 0) > 0,
+        clue: `体验${domainLabel}域的${sport.name}有机会发现；首次体验或完成每日挑战必得该运动的一件纪念品。开启季节氛围时会留下季节标记，星夜也可出发寻找。`,
+      });
+    }
+  }
+  return structuredClone(catalog);
 }
 
 export async function fishxState(env = {}) {
@@ -360,13 +395,18 @@ export async function fishxState(env = {}) {
         locations: Array.isArray(locations) ? locations : [],
       })),
       config: {
-        drawTool: config.fishxDrawTool == null ? 'imggen_draw' : String(config.fishxDrawTool).trim(),
+        drawTool: config.fishxDrawTool == null ? '' : String(config.fishxDrawTool).trim(),
         send: config.fishxSend !== false,
         noRepeat: Number.isFinite(Number(config.fishxNoRepeat)) ? Math.max(0, Math.floor(Number(config.fishxNoRepeat))) : 3,
       },
       drawConfig: publicDrawConfig(drawConfig),
       history,
       last,
+      dailyCounts: { ...state.dailyCounts },
+      dailyCountsStart: state.dailyCountsStart,
+      presets: structuredClone(state.presets),
+      moodOptions: MOOD_OPTIONS.map(item => ({ ...item })),
+      collectionCatalog: collectionCatalog(state),
       profile: state.profile,
       album: state.album,
       souvenirs: state.souvenirs,
@@ -432,7 +472,7 @@ export async function fishxAttachImage(params = {}, env = {}) {
   let created = false;
   try {
     const source = params?.path;
-    if (typeof source !== 'string' || !isAbsolute(source)) return invokeFailure(new TypeError('path 必须是 imggen_draw 回执中的本地绝对路径'));
+    if (typeof source !== 'string' || !isAbsolute(source)) return invokeFailure(new TypeError('path 必须是已生成图片的本地绝对路径'));
     const sourceInfo = await stat(source);
     if (!sourceInfo.isFile()) return invokeFailure(new TypeError('path 必须指向图片文件'));
     const extension = extname(source).toLowerCase();
@@ -504,6 +544,16 @@ export async function fishxInvoke(method, args = [], env = {}) {
   if (!Array.isArray(args) || args.length > 1) return invokeFailure(new TypeError('args 必须是至多包含一个参数对象的数组'));
   const params = args[0] ?? {};
   if (typeof params !== 'object' || Array.isArray(params)) return invokeFailure(new TypeError('方法参数必须是对象'));
+  if (name === 'savePreset' || name === 'deletePreset') {
+    try {
+      return await withPlayLock(env.dataDir, async () => ({
+        ok: true,
+        presets: name === 'savePreset'
+          ? await savePreset(env.dataDir, params.preset ?? params)
+          : await deletePreset(env.dataDir, params.id),
+      }));
+    } catch (error) { return invokeFailure(error); }
+  }
   if (name === 'startExpedition' || name === 'abandonExpedition') {
     try {
       return await withPlayLock(env.dataDir, async () => {
@@ -567,7 +617,7 @@ export async function fishxInvoke(method, args = [], env = {}) {
     } catch (error) { return invokeFailure(error); }
   }
   if (name === 'exportSports') {
-    try { return { ok: true, pack: exportSportPack(await loadState(env.dataDir)) }; }
+    try { return { ok: true, pack: exportSportPack(await loadState(env.dataDir), { sportIds: params.sportIds }) }; }
     catch (error) { return invokeFailure(error); }
   }
   if (name === 'importSports') {
@@ -692,8 +742,10 @@ async function play(params, env) {
     const state = await loadState(env.dataDir);
     const sports = effectiveSports(env, state);
     if (sports.length === 0) return { ok: false, error: '暂无可用运动' };
-    const selectedPackItem = params.packItemId == null ? null : PACK_ITEM_BY_ID.get(params.packItemId);
-    if (params.packItemId != null && !selectedPackItem) throw new TypeError('行囊小物不存在');
+    const selectedMood = params.mood == null || params.mood === '' ? null : MOOD_OPTIONS.find(item => item.id === params.mood);
+    if (params.mood != null && params.mood !== '' && !selectedMood) throw new TypeError('心情标签无效');
+    const selectedPackItem = params.packItemId == null || params.packItemId === '' ? null : PACK_ITEM_BY_ID.get(params.packItemId);
+    if (params.packItemId != null && params.packItemId !== '' && !selectedPackItem) throw new TypeError('行囊小物不存在');
     const packItem = selectedPackItem ? structuredClone(selectedPackItem) : null;
     if (params.expeditionId !== undefined) {
       const route = EXPEDITIONS.find(item => item.id === params.expeditionId);
@@ -805,6 +857,7 @@ async function play(params, env) {
     const storyContext = {
       weather, outcome, domain, domainLevel: nextLevel, leveledUp, souvenir, gear, totalPlays, sportCount,
       dailyCompleted, streak: streak.current, newAchievements, personality,
+      ...(selectedMood ? { mood: { ...selectedMood } } : {}),
       ...(params.dryRun !== true ? { packItem, companionNote, expedition: expedition.trip, expeditionBonusXp } : {}),
       ...(location ? { location } : {}),
     };
@@ -815,7 +868,7 @@ async function play(params, env) {
     const noteParts = [
       '回执不代表图已生成；无出图工具时只发 caption。',
     ];
-    const drawTool = (config.fishxDrawTool == null ? 'imggen_draw' : String(config.fishxDrawTool)).trim();
+    const drawTool = (config.fishxDrawTool == null ? '' : String(config.fishxDrawTool)).trim();
     const receipt = {
       ok: true,
       ...(params.dryRun !== true ? { tripId: randomUUID() } : {}),
@@ -854,6 +907,7 @@ async function play(params, env) {
       storyContext,
       location,
       ...storyContext,
+      ...(selectedMood ? { mood: selectedMood.id } : {}),
       profile,
       unlockedGear,
       at: now.toISOString(),

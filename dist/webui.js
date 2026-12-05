@@ -1,4 +1,5 @@
 const styles = `
+.fx-panel .fx-preset-list{margin:8px 0}.fx-panel .fx-preset-list .fx-row{gap:3px}.fx-panel .fx-presets input,.fx-panel .fx-add-form textarea{width:100%;min-width:0;font:inherit;padding:8px;border:1px solid #bacbe5;border-radius:9px;color:var(--fx-ink);background:white}.fx-panel .fx-add-form textarea{min-height:90px;resize:vertical}.fx-panel .fx-export-choices{display:grid;gap:8px;margin:14px 0}
 .fx-panel{--fx-bg:#f5f7fb;--fx-card:#fff;--fx-ink:#192b3d;--fx-muted:#617386;--fx-line:#dce4ed;--fx-brand:#1459d9;--fx-soft:#eaf1ff;--fx-good:#087e64;--fx-bad:#b43140;color:var(--fx-ink);font:14px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--fx-bg);border-radius:18px;padding:28px;box-sizing:border-box;min-width:0;color-scheme:light}
 .fx-panel *{box-sizing:border-box}.fx-panel h1,.fx-panel h2,.fx-panel h3,.fx-panel p{margin:0}.fx-panel button,.fx-panel summary{font:inherit}.fx-panel button{cursor:pointer}.fx-panel button:disabled{cursor:not-allowed;opacity:.55}.fx-panel button:focus-visible,.fx-panel summary:focus-visible,.fx-panel [tabindex]:focus-visible{outline:3px solid #4285ff;outline-offset:3px}.fx-panel [hidden]{display:none!important}.fx-panel .fx-head,.fx-panel .fx-row,.fx-panel .fx-section-head{display:flex;align-items:center;gap:12px}.fx-panel .fx-head,.fx-panel .fx-section-head{justify-content:space-between}.fx-panel .fx-head{align-items:flex-start;margin-bottom:22px}.fx-panel .fx-eyebrow{font-size:11px;letter-spacing:.17em;font-weight:750;color:var(--fx-brand);margin-bottom:6px}.fx-panel h1{font-size:30px;line-height:1.3;font-weight:760;letter-spacing:-.03em}.fx-panel h2{font-size:17px;line-height:1.5}.fx-panel h3{font-size:15px}.fx-panel .fx-muted{color:var(--fx-muted)}.fx-panel .fx-small{font-size:12px}.fx-panel .fx-intro{margin-top:8px;max-width:600px;color:var(--fx-muted)}.fx-panel .fx-button{border:1px solid var(--fx-line);border-radius:10px;background:var(--fx-card);color:var(--fx-ink);padding:8px 13px;line-height:1.5;white-space:nowrap}.fx-panel .fx-button:hover:enabled{background:#f0f4fc;border-color:#bacbe5}.fx-panel .fx-primary{border-color:transparent;background:var(--fx-brand);color:white;font-weight:700;padding:12px 22px;box-shadow:0 5px 14px #1459d922}.fx-panel .fx-primary:hover:enabled{background:#104bb9;border-color:transparent}.fx-panel .fx-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(270px,1fr);gap:20px;align-items:start}.fx-panel .fx-stack{display:grid;gap:20px;min-width:0}.fx-panel .fx-card{background:var(--fx-card);border:1px solid var(--fx-line);border-radius:14px;padding:20px;min-width:0}.fx-panel .fx-hero{background:linear-gradient(120deg,#e9f1ff,#f8fbff);border-color:#ccdcf8}.fx-panel .fx-hero h2{font-size:22px;letter-spacing:-.02em}.fx-panel .fx-hero p{margin:8px 0 16px;color:var(--fx-muted)}.fx-panel .fx-hero-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.fx-panel .fx-section-head{margin-bottom:16px;align-items:flex-start;flex-wrap:wrap}.fx-panel .fx-badge{display:inline-flex;gap:4px;align-items:center;font-size:11px;font-weight:650;border:1px solid var(--fx-line);border-radius:6px;padding:2px 7px;color:var(--fx-muted);background:#f5f7fa;max-width:100%;overflow-wrap:anywhere}.fx-panel .fx-badge.fx-good{color:var(--fx-good);background:#e7f6ef;border-color:#bde8d7}.fx-panel .fx-badge.fx-bad{color:var(--fx-bad);background:#fff0f1;border-color:#f0cbd0}.fx-panel .fx-sports{display:grid;gap:10px}.fx-panel .fx-sport{display:flex;align-items:center;gap:12px;border:1px solid var(--fx-line);border-radius:11px;padding:13px}.fx-panel .fx-sport-info{flex:1;min-width:0}.fx-panel .fx-sport-title{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fx-panel .fx-tag{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;color:#48627c;background:#edf3f9;padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}.fx-panel .fx-sport-desc{font-size:12px;color:var(--fx-muted);margin-top:4px}.fx-panel .fx-status{font-size:12px;color:var(--fx-muted);white-space:pre-wrap;overflow-wrap:anywhere}.fx-panel .fx-error{border:1px solid #edc6cb;border-radius:10px;background:#fff3f4;color:var(--fx-bad);padding:10px 13px;margin-bottom:16px;white-space:pre-wrap;overflow-wrap:anywhere}.fx-panel .fx-empty{border:1px dashed #ccd8e6;border-radius:10px;background:#fafcff;padding:22px 16px;text-align:center;color:var(--fx-muted);font-size:13px}.fx-panel .fx-field{margin-top:17px;min-width:0}.fx-panel .fx-label{font-size:11px;letter-spacing:.02em;font-weight:700;color:var(--fx-muted);margin-bottom:6px}.fx-panel .fx-text{white-space:pre-wrap;overflow-wrap:anywhere}.fx-panel .fx-caption{font-size:16px;line-height:1.8}.fx-panel .fx-prompt{font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto;background:#f4f7fb;border:1px solid #e4ebf3;padding:12px;border-radius:9px;margin:0}.fx-panel .fx-field-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}.fx-panel .fx-field-head .fx-label{margin:0}.fx-panel .fx-copy{font-size:11px;padding:3px 8px}.fx-panel .fx-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:17px}.fx-panel .fx-meta-cell{background:#f6f8fb;border-radius:8px;padding:10px;min-width:0}.fx-panel .fx-note{font-size:12px;color:var(--fx-muted);padding:12px 14px;border-left:3px solid #b6c9e8;background:#f5f8fe;margin-top:16px;border-radius:0 7px 7px 0;white-space:pre-wrap;overflow-wrap:anywhere}.fx-panel .fx-image-box{margin-top:16px;min-width:0}.fx-panel .fx-preview{display:block;width:100%;padding:0;border:1px solid var(--fx-line);border-radius:10px;background:#f4f7fb;overflow:hidden;text-align:left}.fx-panel .fx-preview img{display:block;width:100%;height:210px;object-fit:contain;background:#edf2f7}.fx-panel .fx-preview span{display:block;font-size:11px;color:var(--fx-muted);padding:6px 10px}.fx-panel .fx-image-empty{display:grid;place-items:center;min-height:125px;background:repeating-linear-gradient(135deg,#f6f8fb,#f6f8fb 9px,#f2f5f9 9px,#f2f5f9 18px);border:1px dashed #ccd8e6;border-radius:10px;padding:18px;text-align:center;color:var(--fx-muted);font-size:12px}.fx-panel .fx-image-empty .fx-button{margin-top:10px;font-size:12px}.fx-panel .fx-history{display:grid;gap:10px}.fx-panel .fx-history-item{border:1px solid var(--fx-line);border-radius:10px;overflow:hidden}.fx-panel .fx-history-item summary{cursor:pointer;padding:12px 13px;overflow-wrap:anywhere}.fx-panel .fx-history-item summary .fx-muted{margin-left:8px;font-size:11px}.fx-panel .fx-history-body{padding:0 13px 14px;border-top:1px solid #edf1f6}.fx-panel .fx-history-body .fx-caption{font-size:13px}.fx-panel .fx-history-body .fx-preview img{height:150px}.fx-panel .fx-fixed{font-size:12px;color:var(--fx-muted);line-height:1.8}.fx-panel .fx-fixed strong{color:var(--fx-ink);display:block;margin-bottom:5px;font-size:13px}.fx-panel .fx-viewer{position:fixed;inset:0;z-index:1000;background:#102038e8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;gap:12px}.fx-panel .fx-viewer img{display:block;max-width:100%;max-height:calc(100dvh - 140px);object-fit:contain;border-radius:6px}.fx-panel .fx-viewer-bar{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(100%,1000px);color:#fff}.fx-panel .fx-viewer-bar span{overflow-wrap:anywhere}.fx-panel .fx-viewer .fx-button{background:#fff;color:var(--fx-ink)}.fx-panel .fx-notice{font-size:12px;color:var(--fx-muted);min-height:20px;margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:900px){.fx-panel{padding:18px}.fx-panel .fx-grid{grid-template-columns:1fr}.fx-panel .fx-card{padding:17px}.fx-panel h1{font-size:26px}}@media(max-width:460px){.fx-panel{padding:12px;border-radius:10px}.fx-panel .fx-head{gap:8px}.fx-panel .fx-meta{grid-template-columns:1fr}.fx-panel .fx-sport{align-items:flex-start;flex-wrap:wrap}.fx-panel .fx-sport-info{min-width:150px}.fx-panel .fx-primary{width:100%}.fx-panel .fx-hero-actions{display:block}.fx-panel .fx-hero-actions .fx-status{margin-top:10px}.fx-panel .fx-viewer{padding:14px}.fx-panel .fx-card{padding:14px}}
@@ -17,6 +18,9 @@ const styles = `
 @media(max-width:560px){.fx-panel{padding:10px}.fx-panel .fx-journal,.fx-panel .fx-history{grid-template-columns:1fr}.fx-panel .fx-collection,.fx-panel .fx-souvenirs{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-panel .fx-selectors{flex-wrap:wrap}.fx-panel .fx-primary{width:100%}.fx-panel .fx-sport-info{min-width:0}.fx-panel .fx-tabs .fx-button{font-size:12px;padding:6px 9px}}
 .fx-panel[data-season="spring"]{--fx-brand:#d55788;--fx-soft:#fff0f6;--fx-bg:#fff8fb;--fx-line:#f1d5e2}.fx-panel[data-season="summer"]{--fx-brand:#087eb5;--fx-soft:#e8f7ff;--fx-bg:#f4fbff;--fx-line:#c9e5f2}.fx-panel[data-season="autumn"]{--fx-brand:#b76620;--fx-soft:#fff4e5;--fx-bg:#fffaf3;--fx-line:#efd8bb}.fx-panel[data-season="winter"]{--fx-brand:#386fc2;--fx-soft:#eaf4ff;--fx-bg:#f5faff;--fx-line:#cddff5}.fx-panel[data-season="off"]{--fx-brand:#1459d9}
 .fx-map-card{overflow:hidden}.fx-map{display:block;width:100%;height:auto;min-height:220px;border:1px solid var(--fx-line);border-radius:12px;background:linear-gradient(#e8f5ff,#f9fcff)}.fx-map-grid{stroke:#9bc2df;stroke-width:.35;opacity:.45}.fx-map-land{fill:#cfe5d5;stroke:#8ab69a;stroke-width:1}.fx-map-point{cursor:pointer;stroke:#fff;stroke-width:1.5}.fx-map-point.fx-visited{fill:#ffb52e;filter:drop-shadow(0 0 5px #ff9d00)}.fx-map-point.fx-unvisited{fill:#a8c5d8}.fx-map-point:focus{outline:none;stroke:#1459d9;stroke-width:3}.fx-map-detail{margin-top:9px;padding:9px 11px;border-left:3px solid var(--fx-brand);background:var(--fx-soft);border-radius:0 8px 8px 0;min-height:42px}.fx-map-detail strong{display:block}.fx-map-detail span{display:block;color:var(--fx-muted);font-size:12px}.fx-search{flex:1;min-width:190px;border:1px solid #bacbe5;border-radius:999px;padding:8px 13px;font:inherit;color:var(--fx-ink)}.fx-filter-capsules{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.fx-filter-capsules .fx-button{border-radius:999px;padding:5px 10px}.fx-expeditions{display:grid;gap:8px;margin-bottom:12px}.fx-expedition{border:1px solid var(--fx-line);border-radius:11px;padding:11px;background:linear-gradient(120deg,var(--fx-soft),var(--fx-card))}.fx-expedition-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.fx-expedition-stops{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.fx-expedition-stop{font-size:11px;padding:3px 7px;border-radius:999px;background:#edf3f9;color:var(--fx-muted)}.fx-expedition-stop.fx-done{background:#d9f3e8;color:var(--fx-good)}.fx-pack-select{min-width:180px}.fx-stamp{float:right;transform:rotate(-8deg);border:2px solid #315d88;border-radius:50%;width:72px;height:72px;display:grid;place-items:center;text-align:center;color:#315d88;font:9px/1.15 ui-monospace,monospace;opacity:.78;background:repeating-radial-gradient(circle,#fff0 0 7px,#315d8844 8px 9px)}.fx-reactions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.fx-postcard .fx-stamp{width:56px;height:56px;font-size:8px}.fx-postcard-wall{position:relative}
+.fx-panel .fx-heatmap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:12px;background:var(--fx-soft);border-radius:12px}.fx-panel .fx-heat-grid{display:grid;grid-template-columns:repeat(12,14px);grid-template-rows:repeat(7,14px);grid-auto-flow:column;gap:4px;margin-top:8px}.fx-panel .fx-heat-cell{border-radius:3px;background:var(--fx-card);border:1px solid var(--fx-line)}.fx-panel .fx-heat-cell[data-level="1"]{background:color-mix(in srgb,var(--fx-brand) 30%,var(--fx-card))}.fx-panel .fx-heat-cell[data-level="2"]{background:color-mix(in srgb,var(--fx-brand) 60%,var(--fx-card))}.fx-panel .fx-heat-cell[data-level="3"]{background:var(--fx-brand)}.fx-panel .fx-heat-copy{flex:1;min-width:180px}
+.fx-panel .fx-history.fx-history-list{grid-template-columns:1fr}.fx-panel .fx-history-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.fx-panel .fx-history-wall{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px;padding:4px}.fx-panel .fx-polaroid{padding:12px 12px 22px;border:1px solid var(--fx-line);background:var(--fx-card);box-shadow:0 5px 14px #192b3d14;overflow-wrap:anywhere;min-width:0}.fx-panel .fx-polaroid .fx-image-box{margin:0 0 12px}.fx-panel .fx-polaroid .fx-preview{border-radius:2px}.fx-panel .fx-polaroid .fx-preview img{height:180px;object-fit:cover}.fx-panel .fx-paper{min-height:150px;padding:22px;display:grid;place-items:center;background:linear-gradient(135deg,var(--fx-soft),var(--fx-bg));color:var(--fx-brand);margin-bottom:12px;white-space:pre-wrap}.fx-panel .fx-polaroid .fx-caption{margin-top:10px;white-space:pre-wrap}.fx-panel .fx-mood{margin-top:8px;border-radius:999px;background:var(--fx-soft);color:var(--fx-brand)}
+.fx-panel .fx-collection-overview,.fx-panel .fx-location-catalog{grid-column:1/-1}.fx-panel .fx-rings{display:flex;gap:20px;flex-wrap:wrap;margin-top:10px}.fx-panel .fx-ring-item{display:flex;align-items:center;gap:8px}.fx-panel .fx-ring{width:64px;height:64px;flex:none}.fx-panel .fx-ring-track{stroke:var(--fx-line)}.fx-panel .fx-ring-value{stroke:var(--fx-brand);transform:rotate(-90deg);transform-origin:40px 40px}.fx-panel .fx-locked{background:var(--fx-soft);border-style:dashed}.fx-panel .fx-silhouette{width:52px;height:48px;display:block;background:var(--fx-muted);opacity:.3;clip-path:polygon(50% 0,65% 24%,92% 30%,78% 58%,84% 100%,50% 80%,16% 100%,22% 58%,8% 30%,35% 24%);margin-bottom:8px}.fx-panel .fx-clue{color:var(--fx-muted);font-size:12px;margin-top:8px}
 `;
 
 const weatherOptions = [['sunny-morning', '澄澈晨光'], ['golden-sunset', '黄金日落'], ['misty-breeze', '薄雾微风'], ['starry-twilight', '星夜微光']];
@@ -41,6 +45,10 @@ function mount(ctx) {
   let state = null;
   let historyItems = null;
   let historyNotice = '';
+  let historyView = 'list';
+  let composingJourney = false;
+  let journeyEntries = [];
+  const journeyLoads = new Set();
   let currentReceipt = null;
   let receiptRecord = null;
   let previousRecord = null;
@@ -152,7 +160,7 @@ function mount(ctx) {
   [['delegate', '委派其他插件'], ['api', '直连云端生图 API'], ['local', '本地 ComfyUI'], ['none', '纯文字不出图']].forEach(([value, label]) => drawMode.append(option(value, label)));
   drawFields.append(drawField('出图模式', drawMode));
   const delegateFields = node('div', 'fx-draw-mode-fields fx-draw-delegate');
-  delegateFields.append(node('p', 'fx-small', '委派目标工具沿用插件设置页的 fishxDrawTool（当前默认 imggen_draw）'));
+  delegateFields.append(node('p', 'fx-small', '纯文字模式可留空；如需委派请在插件设置页填写 fishxDrawTool'));
   const apiFields = node('div', 'fx-draw-mode-fields fx-draw-api');
   const apiProtocol = node('select', 'fx-draw-api-protocol');
   [['openai-images', 'OpenAI Images'], ['openai-chat', 'OpenAI Chat'], ['gemini', 'Gemini']].forEach(([value, label]) => apiProtocol.append(option(value, label)));
@@ -200,7 +208,7 @@ function mount(ctx) {
   }
   function openDrawSettings() {
     const config = state?.drawConfig ?? {};
-    drawMode.value = config.mode || 'delegate';
+    drawMode.value = config.mode || 'none';
     apiProtocol.value = config.apiProtocol || 'openai-images';
     apiBaseUrl.value = text(config.apiBaseUrl);
     apiKey.value = '';
@@ -315,13 +323,28 @@ function mount(ctx) {
   const packSelect = selector('随身小物', 'fx-pack-select');
   packSelect.append(option('', '不携带随身小物'));
   listeners(packSelect, 'change', () => { selectedPackItemId = packSelect.value; });
+  const moodSelect = selector('轻量心情', 'fx-mood-select');
+  moodSelect.append(option('', '不指定心情'));
+  const presetSection = node('div', 'fx-field fx-presets');
+  const presetList = node('div', 'fx-filter-capsules fx-preset-list');
+  const presetControls = node('div', 'fx-selectors');
+  const presetLabel = node('label', '', '预设名称（最多 6 组）');
+  const presetName = node('input', 'fx-preset-name');
+  presetName.type = 'text';
+  presetName.maxLength = 24;
+  presetLabel.append(presetName);
+  const savePresetButton = button('存为预设', () => changePreset('savePreset'), 'fx-copy');
+  const presetStatus = node('p', 'fx-notice fx-preset-status');
+  presetStatus.setAttribute('role', 'status');
+  presetControls.append(presetLabel, savePresetButton);
+  presetSection.append(node('div', 'fx-label', '行囊预设组合'), presetList, presetControls, presetStatus);
   const actionStatus = node('div', 'fx-status', '正在读取状态…');
   actionStatus.setAttribute('role', 'status');
   actionStatus.setAttribute('aria-live', 'polite');
   selectors.append(playButton);
   heroActions.append(actionStatus);
   const configStatus = node('div', 'fx-status fx-small');
-  hero.append(seasonBanner, selectors, heroActions, configStatus);
+  hero.append(seasonBanner, selectors, presetSection, heroActions, configStatus);
   const sportsCard = node('section', 'fx-card');
   const sportsHeader = node('div', 'fx-section-head');
   const sportsTitle = node('h2', '', '运动清单');
@@ -364,9 +387,20 @@ function mount(ctx) {
   addToggle.setAttribute('aria-controls', `${panelId}-add-sport`);
   sportFilters.append(addToggle);
   const customFields = {};
-  [['name', '运动名称（必填）'], ['domain', '运动域'], ['scene', '一句话场景描述（选填）'], ['props', '装备 / 道具（选填）'], ['caption', '一句话专属吐槽（选填）']].forEach(([key, label]) => {
+  const templateButtons = node('div', 'fx-filter-capsules fx-sport-templates');
+  const sportTemplates = [
+    { label: '水上极限模板', id: 'ocean-wakeboard', name: '海湾尾波滑水', domain: 'water', tag: '逐浪', scene: '清澈海湾里，小蓝鲸少女在教练陪同下体验尾波滑水，远处帆影与白色浪花相映。', pose: '双膝微屈保持平衡，双手稳握牵引把手，小鲸尾轻轻扬起。', props: '救生衣、头盔、尾波滑水板、牵引绳', light: '通透晨光映亮海面，青蓝色水波泛着柔和银光。', captions: '把今天的勇气寄给浪花。\n小鲸尾和海风打了个招呼。\n稳稳滑过的水面，都是闪亮的回忆。' },
+    { label: '城市跑酷模板', id: 'city-parkour', name: '天台跑酷练习', domain: 'park', tag: '城市律动', scene: '设有护栏与软垫的专业天台训练场，小蓝鲸少女在教练指导下练习低矮障碍跨越，城市天际线铺在远方。', pose: '轻盈跨过低矮软垫，手臂自然舒展，落点清晰可见。', props: '防滑运动鞋、护膝、护腕、训练软垫', light: '温暖的午后光线掠过楼宇，柔和阴影勾勒动作。', captions: '城市的节拍藏在轻轻的脚步里。\n今天又跨过了一点点胆怯。\n小鲸尾记住了这阵天台的风。' },
+    { label: '极地雪原模板', id: 'aurora-snowkite', name: '极光雪地风筝', domain: 'snow', tag: '雪原追光', scene: '极光下的平坦雪原训练区，小蓝鲸少女在专业指导下体验雪地风筝，远方冰川泛着淡蓝光泽。', pose: '重心平稳，双手轻握控制杆，风筝牵引着缓缓滑行。', props: '保暖滑雪服、头盔、雪镜、滑雪板、安全释放风筝系统', light: '淡绿色极光与冷蓝月光交织，雪面反射细碎星光。', captions: '把一片极光收进雪白的口袋。\n小鲸尾在雪地画下今天的快乐。\n慢慢滑行，也能追上心里的光。' },
+  ];
+  sportTemplates.forEach(template => templateButtons.append(button(template.label, () => {
+    Object.entries(customFields).forEach(([key, input]) => { input.value = template[key] ?? (key === 'caption' ? template.captions.split('\n')[0] : ''); });
+    customFields.name.focus();
+  })));
+  addForm.append(templateButtons);
+  [['id', '模板 ID（保存时自动生成新 ID）'], ['name', '运动名称（必填）'], ['domain', '运动域'], ['tag', '标签（选填）'], ['scene', '一句话场景描述（选填）'], ['pose', '动作姿态（选填）'], ['props', '装备 / 道具（选填）'], ['light', '光线（选填）'], ['caption', '一句话专属吐槽（选填）'], ['captions', '完整文案（选填，每行一条，共 3 条；优先于单句吐槽）']].forEach(([key, label]) => {
     const wrapper = node('label', '', label);
-    const input = node(key === 'domain' ? 'select' : 'input', `fx-custom-${key}`);
+    const input = node(key === 'domain' ? 'select' : key === 'captions' ? 'textarea' : 'input', `fx-custom-${key}`);
     input.name = key;
     input.setAttribute('aria-label', label);
     if (key === 'domain') {
@@ -386,6 +420,14 @@ function mount(ctx) {
   listeners(addForm, 'submit', event => {
     event.preventDefault();
     const payload = Object.fromEntries(Object.entries(customFields).map(([key, input]) => [key, input.value.trim()]));
+    if (payload.captions) {
+      payload.captions = payload.captions.split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
+      if (payload.captions.length !== 3 || new Set(payload.captions).size !== 3) {
+        showError('完整文案须填写 3 条不同的非空文本，每行一条。');
+        customFields.captions.focus();
+        return;
+      }
+    } else delete payload.captions;
     if (!payload.name || [...payload.name].length > 30) {
       showError('运动名称必填且不能超过 30 字。');
       customFields.name.focus();
@@ -397,9 +439,23 @@ function mount(ctx) {
   sportNotice.setAttribute('role', 'status');
   sportNotice.setAttribute('aria-live', 'polite');
   const packActions = node('div', 'fx-pack-actions');
-  const exportButton = button('导出运动包', () => exportPack());
+  const exportButton = button('导出运动包', () => openExportPack());
   const importButton = button('导入运动包', () => { importDialog.hidden = !importDialog.hidden; });
   packActions.append(exportButton, importButton);
+  const exportModal = node('div', 'fx-draw-modal fx-export-modal');
+  exportModal.hidden = true;
+  const exportDialog = node('section', 'fx-draw-dialog fx-export-dialog');
+  exportDialog.setAttribute('role', 'dialog');
+  exportDialog.setAttribute('aria-modal', 'true');
+  exportDialog.setAttribute('aria-label', '精选单包导出');
+  const exportChoices = node('div', 'fx-export-choices');
+  const exportStatus = node('p', 'fx-notice');
+  exportStatus.setAttribute('role', 'status');
+  const closeExport = () => { exportModal.hidden = true; exportButton.focus(); };
+  const exportSubmit = button('导出所选运动', () => exportPack(), 'fx-export-submit');
+  exportDialog.append(node('h2', '', '精选单包导出'), node('p', 'fx-small fx-muted', '选择自定义运动或带有自定义地标的运动。'), exportChoices, exportStatus, exportSubmit, button('取消', closeExport));
+  exportModal.append(exportDialog);
+  listeners(exportModal, 'keydown', event => { if (event.key === 'Escape') { event.preventDefault(); closeExport(); } });
   const importDialog = node('div', 'fx-import-dialog');
   importDialog.hidden = true;
   const importInput = node('input', 'fx-import-file');
@@ -442,7 +498,7 @@ function mount(ctx) {
   const locationList = node('div', 'fx-location-list');
   locationTools.append(locationSummary, locationForm, locationList);
   listeners(locationForm, 'submit', event => { event.preventDefault(); saveLocation(); });
-  sportsCard.append(sportsHeader, quickSearchInput, quickFilters, expeditionSection, sportFilters, packActions, importDialog, addForm, locationTools, sportNotice, sportsList);
+  sportsCard.append(sportsHeader, quickSearchInput, quickFilters, expeditionSection, sportFilters, packActions, exportModal, importDialog, addForm, locationTools, sportNotice, sportsList);
   const receiptCard = node('section', 'fx-card fx-receipt');
   receiptCard.setAttribute('aria-label', '本次回执');
   const receiptHead = node('div', 'fx-section-head');
@@ -454,13 +510,30 @@ function mount(ctx) {
   receiptBody.append(empty('点击「随机玩一次」或指定一项运动，回执将在这里显示。'));
   receiptCard.append(receiptHead, receiptBody);
   const historyCard = node('section', 'fx-card');
+  const heatmap = node('section', 'fx-heatmap');
   const historyHead = node('div', 'fx-section-head');
   const historyCount = badge('0 条');
   const locationHistoryProgress = badge('\u5730\u6807 0 / 0');
   historyHead.append(node('h2', '', '最近历史记录'), historyCount, locationHistoryProgress);
   const historyBody = node('div', 'fx-history');
   historyBody.append(empty('正在读取历史…'));
-  historyCard.append(historyHead, historyBody);
+  const historyControls = node('div', 'fx-history-controls');
+  historyControls.setAttribute('role', 'group');
+  historyControls.setAttribute('aria-label', '时间线视图');
+  [['list', '紧凑列表'], ['wall', '明信片墙']].forEach(([id, label]) => {
+    const toggle = button(label, () => {
+      historyView = id;
+      renderHistory(renderSequence);
+      releaseDetachedListeners();
+    });
+    toggle.dataset.historyView = id;
+    historyControls.append(toggle);
+  });
+  const journeyButton = button('合成近期长图', () => saveJourney(), 'fx-save-journey');
+  const journeyNotice = node('p', 'fx-notice fx-journey-notice');
+  journeyNotice.setAttribute('role', 'status');
+  historyControls.append(journeyButton);
+  historyCard.append(heatmap, historyHead, historyControls, journeyNotice, historyBody);
   const growthCard = node('section', 'fx-card fx-growth');
   const personalityCard = node('section', 'fx-card fx-personality');
   const achievementCard = node('section', 'fx-card');
@@ -487,6 +560,11 @@ function mount(ctx) {
   left.append(dailyButton, hero, sportsCard);
   grid.append(left, receiptCard);
   const journal = node('div', 'fx-journal');
+  const collectionOverview = node('section', 'fx-card fx-collection-overview');
+  const locationCatalog = node('section', 'fx-card fx-location-catalog');
+  locationCatalog.append(node('h2', '', '地标图鉴'));
+  const locationCatalogBody = node('div', 'fx-collection');
+  locationCatalog.append(locationCatalogBody);
   const mapCard = node('section', 'fx-card fx-map-card');
   mapCard.append(node('h2', '', '世界足迹地图'), node('p', 'fx-small fx-muted', '选择航点查看运动、地区与风景。'));
   const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -510,7 +588,7 @@ function mount(ctx) {
   mapCard.append(svg, mapDetail);
   const journalIntro = node('div', 'fx-stack');
   journalIntro.append(personalityCard, growthCard);
-  journal.append(mapCard, journalIntro, achievementCard, albumCard, souvenirCard);
+  journal.append(collectionOverview, mapCard, journalIntro, achievementCard, albumCard, locationCatalog, souvenirCard);
   const tabs = node('div', 'fx-tabs');
   tabs.setAttribute('role', 'tablist');
   tabs.setAttribute('aria-label', '青空分舱');
@@ -584,8 +662,15 @@ function mount(ctx) {
     addToggle.disabled = busy || !state;
     addSubmit.disabled = busy || !state;
     Object.values(customFields).forEach(input => { input.disabled = busy; });
+    templateButtons.querySelectorAll('button').forEach(item => { item.disabled = busy || !state; });
+    presetList.querySelectorAll('button').forEach(item => { item.disabled = busy || !state; });
+    presetName.disabled = busy || !state;
+    savePresetButton.disabled = busy || !state || (state.presets?.length ?? 0) >= 6;
     weatherSelect.disabled = disabled;
     gearSelect.disabled = disabled;
+    moodSelect.disabled = disabled;
+    packSelect.disabled = disabled;
+    exportButton.disabled = busy || !state;
     dailyButton.disabled = disabled || !hasSportId(state?.dailyChallenge?.sportId);
     playButton.textContent = playing ? '正在执行…' : '随机玩一次';
     panel.setAttribute('aria-busy', String(busy));
@@ -795,9 +880,114 @@ function mount(ctx) {
     }
   }
 
+  function loadJourneyImage(url) {
+    return new Promise((resolve, reject) => {
+      const image = node('img');
+      let timer;
+      const finish = (error) => {
+        image.onload = null;
+        image.onerror = null;
+        if (timer !== undefined) view.clearTimeout(timer);
+        journeyLoads.delete(cancel);
+        if (error) { image.removeAttribute('src'); reject(error); }
+        else resolve(image);
+      };
+      const cancel = () => finish(new Error('面板已关闭，长图合成已取消。'));
+      journeyLoads.add(cancel);
+      image.onload = () => finish();
+      image.onerror = () => finish(new Error('照片无法解码，请重试或更换照片。'));
+      if (typeof view?.setTimeout === 'function') timer = view.setTimeout(() => finish(new Error('照片加载超时，请稍后重试。')), 15000);
+      image.src = url;
+    });
+  }
+  async function saveJourney() {
+    const current = () => active() && panel.parentNode === root && panel.isConnected !== false;
+    if (!current() || composingJourney) return;
+    journeyEntries = recentHistory().filter(imageAvailable).slice(0, 4);
+    if (!journeyEntries.length) {
+      journeyNotice.textContent = '近期还没有带图记录，留下一张旅途照片后再来合成长图吧。';
+      return;
+    }
+    composingJourney = true;
+    journeyButton.disabled = true;
+    journeyNotice.textContent = `正在合成最近 ${journeyEntries.length} 张照片…`;
+    let canvas;
+    let downloadURL;
+    try {
+      canvas = node('canvas');
+      const context = canvas.getContext?.('2d');
+      const download = node('a');
+      if (!context || typeof canvas.toBlob !== 'function') throw new Error('当前环境不支持 Canvas 2D / PNG 导出，暂时无法合成长图。');
+      if (!('download' in download) || typeof download.click !== 'function' || typeof view?.URL?.createObjectURL !== 'function' || typeof view?.URL?.revokeObjectURL !== 'function') throw new Error('当前宿主不支持文件下载，请在支持下载的浏览器中保存长图。');
+      const photos = [];
+      for (const entry of journeyEntries) {
+        const url = await imageURL(entry);
+        if (!current()) return;
+        if (!url) throw new Error('照片尚未就绪，请稍后重试。');
+        const image = await loadJourneyImage(url);
+        if (!current()) return;
+        const width = image.naturalWidth;
+        const height = image.naturalHeight;
+        if (!(width > 0 && height > 0)) throw new Error('照片尺寸无效，暂时无法合成长图。');
+        const scale = Math.min(896 / width, 720 / height, 1);
+        photos.push({ entry, image, width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) });
+      }
+      canvas.width = 960;
+      canvas.height = 100 + photos.reduce((sum, photo) => sum + photo.height + 150, 0);
+      context.fillStyle = '#eaf4ff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#1459d9';
+      context.font = 'bold 30px sans-serif';
+      context.fillText('青空旅途长图', 32, 58, 896);
+      let offset = 100;
+      for (const photo of photos) {
+        const place = storyOf(photo.entry).location ?? photo.entry.location;
+        context.fillStyle = '#fff';
+        context.fillRect(16, offset - 12, 928, photo.height + 138);
+        context.drawImage(photo.image, (960 - photo.width) / 2, offset, photo.width, photo.height);
+        context.fillStyle = '#192b3d';
+        context.font = 'bold 24px sans-serif';
+        context.fillText(`${sportName(photo.entry)} · ${field(place?.name, '青空旅途')}`, 32, offset + photo.height + 35, 896);
+        context.font = '20px sans-serif';
+        context.fillText(field(photo.entry.caption, '把今天的青空收藏起来。').replace(/\s+/gu, ' ').slice(0, 100), 32, offset + photo.height + 70, 896);
+        context.fillStyle = '#617386';
+        context.font = '16px sans-serif';
+        context.fillText(dateLabel(photo.entry.at), 32, offset + photo.height + 102, 896);
+        offset += photo.height + 150;
+      }
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('PNG 生成失败，请稍后重试。')), 'image/png'));
+      if (!current()) return;
+      downloadURL = view.URL.createObjectURL(blob);
+      objectURLs.add(downloadURL);
+      download.href = downloadURL;
+      download.download = `青空旅途长图-${new Date().toISOString().slice(0, 10)}.png`;
+      download.hidden = true;
+      panel.append(download);
+      try { download.click(); } finally { download.remove(); }
+      if (current()) journeyNotice.textContent = `已合成 ${photos.length} 张照片并请求下载；若未出现文件，请检查宿主下载设置。`;
+    } catch (error) {
+      if (current()) journeyNotice.textContent = `长图保存失败：${getError(error)}`;
+    } finally {
+      if (downloadURL) {
+        const release = () => { if (objectURLs.delete(downloadURL)) view.URL.revokeObjectURL(downloadURL); };
+        if (current() && typeof view?.setTimeout === 'function') view.setTimeout(release, 1000);
+        else release();
+      }
+      if (canvas) { canvas.width = 0; canvas.height = 0; }
+      journeyEntries = [];
+      composingJourney = false;
+      if (current()) journeyButton.disabled = false;
+    }
+  }
+
   // API args are arrays. state.sports is the effective list, including server overrides.
   const sportsFrom = (data) => Array.isArray(data?.sports) ? data.sports : [];
   const historyFrom = (data) => historyItems ?? (Array.isArray(data?.history) ? data.history : []);
+  function recentHistory() {
+    const records = [...historyFrom(state)];
+    if (state?.last && !records.some(entry => (entry.tripId && entry.tripId === state.last.tripId) || (recordKey(entry) && recordKey(entry) === recordKey(state.last)))) records.push(state.last);
+    return records.reverse().sort((left, right) => (Date.parse(right.at) || 0) - (Date.parse(left.at) || 0)).slice(0, 50);
+  }
   const sportName = (entry) => field(entry?.sport?.name ?? entry?.name ?? entry?.sportName, '未提供运动名');
   const sportTag = (entry) => text(entry?.sport?.tag ?? entry?.tag);
   const hasSportId = (id) => typeof id === 'number' ? Number.isFinite(id) : typeof id === 'string' && Boolean(id.trim());
@@ -971,9 +1161,38 @@ function mount(ctx) {
       notice.textContent = '地标已删除或隐藏。';
     } catch (error) { showError(`地标删除失败：${getError(error)}`); }
   }
+  function openExportPack() {
+    const sports = sportsFrom(state);
+    const ids = new Set(sports.filter(sport => sport.isCustom).map(sport => sport.id));
+    Object.entries(state?.customLocations ?? {}).forEach(([id, locations]) => {
+      if (Array.isArray(locations) && locations.length) ids.add(id);
+    });
+    exportChoices.replaceChildren();
+    ids.forEach(id => {
+      const label = node('label', 'fx-row');
+      const checkbox = node('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = id;
+      checkbox.checked = true;
+      const sport = sports.find(item => item.id === id);
+      label.append(checkbox, node('span', '', `${sport ? sportName(sport) : id} · ${id}`));
+      exportChoices.append(label);
+    });
+    exportStatus.textContent = ids.size ? '默认全选，可取消不需要的运动。' : '暂无可导出的自定义运动或地标。';
+    exportSubmit.disabled = !ids.size;
+    exportModal.hidden = false;
+    (exportChoices.querySelector('input') ?? exportDialog.querySelectorAll('button').at(-1)).focus();
+    releaseDetachedListeners();
+  }
   async function exportPack() {
+    if (!active() || exportSubmit.disabled) return;
+    const sportIds = [...exportChoices.querySelectorAll('input')].filter(input => input.checked).map(input => input.value);
+    if (!sportIds.length) { exportStatus.textContent = '请至少选择一项运动。'; return; }
+    exportSubmit.disabled = true;
+    exportStatus.textContent = '正在导出…';
     try {
-      const result = await call('exportSports');
+      const result = await call('exportSports', [{ sportIds }]);
+      if (!active()) return;
       const payload = JSON.stringify(result.pack ?? result, null, 2);
       const BlobType = view?.Blob;
       const URLType = view?.URL;
@@ -985,7 +1204,10 @@ function mount(ctx) {
       anchor.hidden = true; panel.append(anchor); anchor.click(); anchor.remove();
       URLType.revokeObjectURL?.(url);
       notice.textContent = '运动包已导出。';
-    } catch (error) { showError(`导出失败：${getError(error)}`); }
+      closeExport();
+    } catch (error) {
+      if (active()) { exportStatus.textContent = `导出失败：${getError(error)}`; showError(exportStatus.textContent); }
+    } finally { if (active()) exportSubmit.disabled = false; }
   }
   async function importPack() {
     let raw = importText.value.trim();
@@ -1081,10 +1303,121 @@ function mount(ctx) {
     cycle.deadline = view.setTimeout(expire, 60000);
   }
 
+  function collectionItems(kind, fallback) {
+    const items = state?.collectionCatalog?.[kind];
+    if (!Array.isArray(items)) return fallback;
+    return [...items, ...fallback.filter(item => !items.some(known => known.id === item.id))];
+  }
+  function addSilhouette(card, item) {
+    if (item.unlocked !== false) return;
+    card.classList.add('fx-locked');
+    const silhouette = node('span', 'fx-silhouette');
+    silhouette.setAttribute('aria-hidden', 'true');
+    const clue = field(item.clue, '出发体验，发现这份青空收藏。');
+    card.setAttribute('title', `未解锁：${clue}`);
+    card.append(silhouette, node('p', 'fx-clue', `解锁线索：${clue}`));
+  }
+  function renderCollectionRings(groups) {
+    collectionOverview.replaceChildren(node('h2', '', '青空图鉴 · 收集进度'));
+    const rings = node('div', 'fx-rings');
+    groups.forEach(([label, items]) => {
+      const count = items.filter(item => item.unlocked === true).length;
+      const description = `${label} ${count} / ${items.length}`;
+      const ring = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      ring.setAttribute('class', 'fx-ring');
+      ring.setAttribute('viewBox', '0 0 80 80');
+      ring.setAttribute('role', 'img');
+      ring.setAttribute('aria-label', description);
+      ['fx-ring-track', 'fx-ring-value'].forEach(className => {
+        const circle = doc.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('class', className);
+        circle.setAttribute('cx', '40');
+        circle.setAttribute('cy', '40');
+        circle.setAttribute('r', '32');
+        circle.setAttribute('fill', 'none');
+        circle.setAttribute('stroke-width', '6');
+        if (className === 'fx-ring-value') {
+          circle.setAttribute('pathLength', '100');
+          circle.setAttribute('stroke-dasharray', '100');
+          circle.setAttribute('stroke-dashoffset', String(100 - (items.length ? count / items.length * 100 : 0)));
+        }
+        ring.append(circle);
+      });
+      const item = node('div', 'fx-ring-item');
+      item.append(ring, node('span', '', description));
+      rings.append(item);
+    });
+    collectionOverview.append(rings);
+  }
+  function renderPresets() {
+    presetList.replaceChildren();
+    (state?.presets ?? []).forEach(preset => {
+      const capsule = node('span', 'fx-row');
+      const apply = button(preset.name, () => {
+        weatherSelect.value = weatherOptions.some(([id]) => id === preset.weather) ? preset.weather : '';
+        const locked = preset.gear && !state.unlockedGear?.includes(preset.gear);
+        if (!locked) gearSelect.value = preset.gear || '';
+        selectedPackItemId = state.packItems?.some(item => item.id === preset.packItemId) ? preset.packItemId : '';
+        packSelect.value = selectedPackItemId;
+        presetStatus.textContent = `已应用「${preset.name}」${locked ? '；该装备尚未解锁，已保留当前装备。' : '。'}`;
+      });
+      const remove = button('×', () => changePreset('deletePreset', preset.id), 'fx-delete');
+      remove.setAttribute('aria-label', `删除预设：${preset.name}`);
+      capsule.append(apply, remove);
+      presetList.append(capsule);
+    });
+    if (!state?.presets?.length) presetList.append(node('span', 'fx-small fx-muted', '把常用的天气、装备与随身小物存成一组。'));
+  }
+  async function changePreset(action, id) {
+    if (!active() || changingSports || playing || refreshing || !state) return;
+    const name = presetName.value.trim();
+    if (action === 'savePreset') {
+      if ((state.presets?.length ?? 0) >= 6) { presetStatus.textContent = '最多保存 6 组行囊预设，请先删除一组。'; return; }
+      if (!name || [...name].length > 24 || /[\u0000-\u001f\u007f-\u009f]/u.test(name)) {
+        presetStatus.textContent = '预设名称须为 1–24 字，且不能包含控制字符。';
+        presetName.focus();
+        return;
+      }
+    }
+    changingSports = true;
+    stateSequence += 1;
+    setBusy();
+    presetStatus.textContent = '正在保存预设…';
+    try {
+      const payload = action === 'deletePreset' ? { id } : { name, weather: weatherSelect.value, gear: gearSelect.value, packItemId: packSelect.value };
+      const result = await call(action, [payload]);
+      if (!active()) return;
+      if (result?.ok !== true || !Array.isArray(result.presets)) throw new Error('预设接口未返回有效列表。');
+      state = { ...state, presets: result.presets };
+      if (action === 'savePreset') presetName.value = '';
+      renderPresets();
+      releaseDetachedListeners();
+      presetStatus.textContent = `${action === 'savePreset' ? '预设已保存' : '预设已删除'}（${result.presets.length}/6）。`;
+    } catch (error) {
+      if (active()) presetStatus.textContent = `预设保存失败：${getError(error)}`;
+    } finally {
+      if (active()) { changingSports = false; setBusy(); }
+    }
+  }
+  function renderDepartureOptions() {
+    const selectedMood = moodSelect.value;
+    const moods = Array.isArray(state?.moodOptions) ? state.moodOptions : [];
+    moodSelect.replaceChildren(option('', '不指定心情'), ...moods.map(item => option(item.id, item.label ?? item.name ?? item.id)));
+    moodSelect.value = moods.some(item => item.id === selectedMood) ? selectedMood : '';
+    const items = Array.isArray(state?.packItems) ? state.packItems : [];
+    if (!items.some(item => item.id === selectedPackItemId)) selectedPackItemId = '';
+    packSelect.replaceChildren(option('', '不携带随身小物'), ...items.map(item => option(item.id, item.name)));
+    packSelect.value = selectedPackItemId;
+    renderPresets();
+  }
   function renderCollections(generation) {
     const sports = sportsFrom(state);
     const stampCount = sports.filter(sport => state?.album?.[sport.id]?.count > 0).length;
     const souvenirs = Object.values(state?.souvenirs ?? {}).filter(item => item && item.count > 0);
+    const catalogSports = collectionItems('sports', sports.map(sport => ({ ...sport, unlocked: state?.album?.[sport.id]?.count > 0 })));
+    const catalogLocations = collectionItems('locations', sports.flatMap(sport => (sport.locations ?? []).map(location => ({ ...location, sportName: sportName(sport), unlocked: Boolean(state?.visitedLocations?.[location.id]) }))));
+    const catalogSouvenirs = collectionItems('souvenirs', souvenirs.map(item => ({ ...item, unlocked: true })));
+    renderCollectionRings([['运动', catalogSports], ['地标', catalogLocations], ['纪念品', catalogSouvenirs]]);
     capsules.replaceChildren(badge(field(state?.personality?.name, '元气探索者'), 'fx-good'), badge(`总次数 ${state?.profile?.totalPlays ?? 0}`), badge(`印章 ${stampCount}/${sports.length}`), badge(`纪念品 ${souvenirs.length}`), badge(`连击 ${state?.streak?.current ?? 0} 天`));
     personalityCard.replaceChildren(node('h2', '', '运动性格'), node('h3', '', field(state?.personality?.name, '元气探索者')), node('p', 'fx-muted', field(state?.personality?.desc, '出发体验，发现自己的运动性格。')));
     const season = state?.seasonState;
@@ -1134,30 +1467,40 @@ function mount(ctx) {
     const visited = Object.keys(state?.visitedLocations ?? {}).length;
     const locationTotal = sports.reduce((sum, sport) => sum + (sport.locations?.length ?? 0), 0);
     growthCard.append(node('p', 'fx-small fx-location-progress', `\u4e16\u754c\u5730\u6807\u6253\u5361\uff1a${visited} / ${locationTotal}`));
-    albumCount.textContent = `已解锁 ${stampCount} / ${sports.length}`;
+    albumCount.textContent = `已解锁 ${catalogSports.filter(item => item.unlocked === true).length} / ${catalogSports.length}`;
     albumFilters.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.filter === albumFilter)));
     albumBody.replaceChildren();
-    sports.forEach(sport => {
+    catalogSports.forEach(sport => {
       const collected = state?.album?.[sport.id];
-      const lit = collected?.count > 0;
+      const lit = sport.unlocked === true;
       if (albumFilter === 'unlocked' && !lit || albumFilter === 'locked' && lit) return;
       const card = node('article', `fx-postcard${lit ? ' fx-collected' : ''}`);
+      addSilhouette(card, sport);
       card.append(badge(lit ? '✦ 印章已点亮' : '○ 等待初体验', lit ? 'fx-good' : ''), node('h3', '', sportName(sport)), node('p', 'fx-small fx-muted', `游玩 ${collected?.count ?? 0} 次 · 最佳：${outcomes[collected?.bestOutcome] || '暂无评级'}`));
       const representative = [state?.last, ...historyFrom(state)].find(entry => entry && entry.image === collected?.lastImage && entry.sportId === sport.id);
-      addImage(card, { ...representative, sport, image: collected?.lastImage }, generation);
+      if (lit) addImage(card, { ...representative, sport, image: collected?.lastImage }, generation);
       const replay = button(lit ? '再玩一次' : '点亮印章', () => play(sport.id), 'fx-replay');
-      replay.dataset.unavailable = String(!hasSportId(sport.id));
+      replay.dataset.unavailable = String(!hasSportId(sport.id) || !sports.some(item => item.id === sport.id));
       card.append(replay);
       albumBody.append(card);
     });
     if (!albumBody.children.length) albumBody.append(node('p', 'fx-muted', '此筛选下暂无运动印章'));
+    locationCatalogBody.replaceChildren();
+    catalogLocations.forEach(item => {
+      const card = node('article', `fx-postcard${item.unlocked === true ? ' fx-collected' : ''}`);
+      addSilhouette(card, item);
+      card.append(badge(item.unlocked === true ? '✦ 已打卡' : '○ 未解锁'), node('h3', '', field(item.name)), node('p', 'fx-small fx-muted', `${field(item.region)} · ${field(item.sportName)}`));
+      locationCatalogBody.append(card);
+    });
+    if (!catalogLocations.length) locationCatalogBody.append(node('p', 'fx-muted', '暂无地标目录'));
     souvenirBody.replaceChildren();
-    if (!souvenirs.length) souvenirBody.append(node('p', 'fx-muted', '还没有纪念品，初次体验一项运动，收下第一份旅途纪念吧。'));
-    souvenirs.forEach(item => {
-      const card = node('article', 'fx-postcard fx-collected');
+    if (!catalogSouvenirs.length) souvenirBody.append(node('p', 'fx-muted', '还没有纪念品，初次体验一项运动，收下第一份旅途纪念吧。'));
+    catalogSouvenirs.forEach(item => {
+      const card = node('article', `fx-postcard${item.unlocked === true ? ' fx-collected' : ''}`);
+      addSilhouette(card, item);
       if (item.seasonal) card.append(badge('\u9650\u5b9a', 'fx-good'));
       const sport = sports.find(entry => entry.id === item.sportId);
-      card.append(badge(`获得 ${item.count} 次`, 'fx-good'), node('h3', '', field(item.name)), node('p', 'fx-small fx-muted', sport ? sportName(sport) : field(item.sportId)), node('p', 'fx-small', field(item.desc, '暂无描述')));
+      card.append(badge(item.unlocked === true ? `获得 ${state?.souvenirs?.[item.id]?.count ?? item.count ?? 1} 次` : '○ 未解锁', item.unlocked === true ? 'fx-good' : ''), node('h3', '', field(item.name)), node('p', 'fx-small fx-muted', sport ? sportName(sport) : field(item.sportName ?? item.sportId)), node('p', 'fx-small', field(item.desc, '暂无描述')));
       souvenirBody.append(card);
     });
   }
@@ -1196,7 +1539,7 @@ function mount(ctx) {
     catch (error) { if (imageCache.get(name) === pending) imageCache.delete(name); throw error; }
   }
   function pruneImages() {
-    const referenced = new Set([viewerEntry, currentReceipt, state?.last, ...historyFrom(state)].filter(Boolean).map(imageName));
+    const referenced = new Set([viewerEntry, currentReceipt, state?.last, ...historyFrom(state), ...journeyEntries].filter(Boolean).map(imageName));
     Object.values(state?.album ?? {}).forEach(entry => { if (entry?.lastImage) referenced.add(entry.lastImage); });
     for (const [id, pending] of imageCache) {
       if (referenced.has(id)) continue;
@@ -1364,22 +1707,66 @@ function mount(ctx) {
       sportsList.append(row);
     });
   }
+  function renderHeatmap() {
+    heatmap.replaceChildren();
+    const calendar = node('div');
+    calendar.append(node('h3', '', '青空出行热力图 · 近 12 周'));
+    const cells = node('div', 'fx-heat-grid');
+    cells.setAttribute('role', 'group');
+    cells.setAttribute('aria-label', '最近 84 天出行次数，按列从上到下、从左到右排列');
+    const hint = node('p', 'fx-small fx-muted', '浅 → 深：0 / 1 / 2 / 3+ 次；悬停或聚焦查看日期。');
+    hint.setAttribute('aria-live', 'polite');
+    const today = new Date();
+    for (let offset = 83; offset >= 0; offset -= 1) {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset, 12);
+      const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      const rawCount = state?.dailyCounts?.[day];
+      const count = Number.isSafeInteger(rawCount) && rawCount > 0 ? rawCount : 0;
+      const label = `${day} · 出行 ${count} 次`;
+      const cell = node('span', 'fx-heat-cell');
+      cell.tabIndex = 0;
+      cell.dataset.date = day;
+      cell.setAttribute('data-level', String(Math.min(count, 3)));
+      cell.setAttribute('title', label);
+      cell.setAttribute('aria-label', label);
+      listeners(cell, 'mouseenter', () => { hint.textContent = label; });
+      listeners(cell, 'focus', () => { hint.textContent = label; });
+      cells.append(cell);
+    }
+    calendar.append(cells);
+    const copy = node('div', 'fx-heat-copy');
+    copy.append(node('p', 'fx-small', `${state?.dailyCountsStart ? `自 ${state.dailyCountsStart} 起统计` : '尚无出行统计，首次出发后开始记录'}；下方时间线仅展示最近 50 条`), hint);
+    heatmap.append(calendar, copy);
+  }
+  function renderHistoryPostcard(entry, generation) {
+    const card = node('article', 'fx-polaroid');
+    if (imageAvailable(entry)) addImage(card, entry, generation);
+    else card.append(node('div', 'fx-paper', field(entry.caption, '把今天的风与青空，寄给未来的自己。')));
+    card.append(postmark(entry), node('h3', '', sportName(entry)));
+    const place = storyOf(entry).location ?? entry.location;
+    card.append(node('p', 'fx-small fx-muted', `📍 ${field(place?.name, '青空旅途')}`), node('p', 'fx-small fx-muted', dateLabel(entry.at)));
+    if (imageAvailable(entry)) card.append(node('p', 'fx-caption', field(entry.caption, '把今天的青空收藏起来。')));
+    const mood = entry.mood;
+    if (mood) {
+      const label = typeof mood === 'object' ? mood.label ?? mood.name ?? mood.id : state?.moodOptions?.find(item => item.id === mood)?.label ?? mood;
+      if (text(label)) card.append(badge(`心情 · ${label}`, 'fx-mood'));
+    }
+    return card;
+  }
   function renderHistory(generation) {
-    const history = historyFrom(state);
+    const history = recentHistory();
+    renderHeatmap();
     historyCount.textContent = `${history.length} 条`;
     locationHistoryProgress.textContent = `\u5730\u6807\u6253\u5361 ${Object.keys(state?.visitedLocations ?? {}).length} / ${sportsFrom(state).reduce((sum, sport) => sum + (sport.locations?.length ?? 0), 0)}`;
     historyBody.replaceChildren();
-    if (state?.last) {
-      const latest = node('section', 'fx-history-item');
-      latest.append(node('h3', 'fx-history-body', '服务端最近记录 · state.last'));
-      const latestBody = node('div', 'fx-history-body');
-      latest.append(latestBody);
-      historyBody.append(latest);
-      renderReceipt(latestBody, state.last, true, generation);
-    }
+    historyBody.className = `fx-history ${historyView === 'wall' ? 'fx-history-wall' : 'fx-history-list'}`;
+    historyControls.querySelectorAll('button').forEach(item => {
+      if (item.dataset.historyView) item.setAttribute('aria-pressed', String(item.dataset.historyView === historyView));
+    });
     if (historyNotice) historyBody.append(node('div', 'fx-note', historyNotice));
     if (!history.length) { historyBody.append(empty('暂无历史记录')); return; }
     history.forEach((entry) => {
+      if (historyView === 'wall') { historyBody.append(renderHistoryPostcard(entry, generation)); return; }
       const details = node('details', 'fx-history-item');
       const summary = node('summary');
       summary.append(node('span', '', sportName(entry)));
@@ -1409,6 +1796,7 @@ function mount(ctx) {
     renderSports();
     syncSportSelector();
     renderCollections(generation);
+    renderDepartureOptions();
     renderHistory(generation);
     receiptBody.replaceChildren();
     if (currentReceipt) {
@@ -1440,7 +1828,7 @@ function mount(ctx) {
       syncReceipt();
       render();
       try {
-        const recent = await call('history', [{ limit: 10 }]);
+        const recent = await call('history', [{ limit: 50 }]);
         if (!active() || sequence !== stateSequence) return;
         if (recent?.ok !== true || !Array.isArray(recent.items)) throw new Error('history 接口未按约定返回 ok:true 和 items。');
         historyItems = recent.items;
@@ -1517,6 +1905,7 @@ function mount(ctx) {
       if (challengeWeather) params.weather = challengeWeather;
       else if (weatherOptions.some(([id]) => id === weatherSelect.value)) params.weather = weatherSelect.value;
       if (gearSelect.value && state.unlockedGear?.includes(gearSelect.value)) params.gear = gearSelect.value;
+      if (moodSelect.value && state.moodOptions?.some(item => item.id === moodSelect.value)) params.mood = moodSelect.value;
       if (selectedPackItemId && state.packItems?.some(item => item.id === selectedPackItemId)) params.packItemId = selectedPackItemId;
       const location = selectedLocation();
       if (extra?.locationId) params.locationId = extra.locationId;
@@ -1549,6 +1938,7 @@ function mount(ctx) {
     stopPolling();
     stateSequence += 1;
     renderSequence += 1;
+    journeyLoads.forEach(cancel => cancel());
     objectURLs.forEach((url) => view?.URL?.revokeObjectURL(url));
     objectURLs.clear();
     imageCache.clear();

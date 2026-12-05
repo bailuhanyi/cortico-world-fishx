@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const definition = readFileSync(new URL('../src/definition.js', import.meta.url), 'utf8');
 assert.equal(pkg.name, 'cortico-world-fishx');
-assert.equal(pkg.version, '0.8.2');
+assert.equal(pkg.version, '0.9.0');
 assert.equal(pkg.cortico?.kind, 'world');
 assert.equal(pkg.cortico?.api, 6);
 assert.equal(pkg.cortico?.displayName, '青空极限运动');

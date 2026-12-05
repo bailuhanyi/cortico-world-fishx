@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const DEFAULTS = Object.freeze({
-  mode: 'delegate', apiProtocol: 'openai-images', apiBaseUrl: '', apiKey: '', apiModel: '',
+  mode: 'none', apiProtocol: 'openai-images', apiBaseUrl: '', apiKey: '', apiModel: '',
   apiSize: '1024x1024', comfyUrl: 'http://127.0.0.1:8188', comfyWorkflow: '',
   comfyNegative: 'lowres, bad anatomy, bad hands, text, watermark, error, blurry',
   localProtocol: 'comfyui', sdwebuiUrl: 'http://127.0.0.1:7860', sdwebuiSampler: 'DPM++ 2M',

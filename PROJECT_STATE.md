@@ -1,8 +1,8 @@
 # PROJECT_STATE · cortico-world-fishx
 
-- **当前状态**：🟢 **已结项**（v0.8.2「青空极限运动」已完成 `state.json` 历史快照旧纪念品自愈修复与打包，`npm test` 全绿 + `verify` 7/7 全绿；`cortico-world-fishx-0.8.2.tgz` 已就绪，待用户本地 `EOTP` 认证后发布 npm）
+- **当前状态**：🟢 **已结项**（v0.9.0「青空极限运动」已完成默认纯文字收口与 5 项手账/UI 升级，`npm test` 266/266 + 6 项独立脚本全绿、`verify` 7/7 全绿；`cortico-world-fishx-0.9.0.tgz` 已打包并推送 `origin/main` 与 `v0.9.0` 标签）
 - **项目目录**：`E:\deep seek\fishx-world`
-- **发布包目录**：`E:\deep seek\fishx-world-release-0.8.2`（含 `cortico-world-fishx-0.8.2.tgz`）与 `0.8.1` / `0.8.0` / `0.7.3` / `0.7.2` / `0.7.1` / `0.7.0` / `0.6.0` / `0.5.0` / `0.4.0` / `0.3.0` / `0.2.0`
+- **发布包目录**：`E:\deep seek\fishx-world-release-0.9.0`（含 `cortico-world-fishx-0.9.0.tgz`）与 `0.8.2` / `0.8.1` / `0.8.0` / `0.7.3` / `0.7.2` / `0.7.1` / `0.7.0` / `0.6.0` / `0.5.0` / `0.4.0` / `0.3.0` / `0.2.0`
 - **备份目录**：`E:\deep seek\.tmp\coo-fishx-install-20261202-030\`（含装机前 `config.json`、`extensions/package.json` 等备份）
 - **协作约定**：后续代码修改、测试与自审自查统一通过梦之队（`dream-team-dispatch`）派发 Codex 执行；主脑只负责与用户讨论方案、拍板方向与验收把关。
 
@@ -38,7 +38,12 @@
 17. **2026-12-03 v0.8.0 拍板方向**：
     - 拆开推进 6 项升级：① 世界足迹 SVG 互动地图；② 邮戳与明信片物理拟真质感；③ 季节主题动态换肤与运动搜索/筛选胶囊；④ 连环探险/远征路线模式；⑤ 行囊随身小物与小蓝鲸回信互动；⑥ 补充 SD WebUI (Automatic1111 / Forge) 本地生图协议支持。
 
+18. **2026-12-05 v0.9.0 拍板方向**：
+    - 合规收敛为默认纯文字（`fishxDrawTool: ''` + `draw-config` 默认 `mode: 'none'`），完全不推荐任何外部工具名。
+    - 全部打包分批落地 5 项手账与 UI 升级（12 周出行热力图与独立日计数、紧凑列表/拍立得明信片墙切换与 Canvas 长图拼接、未解锁图鉴剪影与 SVG 进度环、行囊预设组合与轻量心情标签、添加运动 3 套模板速填与精选单包导出）。
+
 ## 🔧 工人/实现备注
+- v0.9.0 方案交叉审阅与四批次实施均由梦之队 Codex 落地：方案审阅（`runs/report-1796439397407.json`）、批次一合规收口（`runs/report-1796440178376.json`，主控补齐 `test/world.test.mjs:32`）、批次二后端扩展（`runs/report-1796441152555.json`）、批次 3A 前端手账可视化（`runs/report-1796442489584.json`）、批次 3B 前端预设与模板导出（`runs/report-1796444777979.json`）。主控已独立复跑 `git diff --check`、`npm.cmd test`（6 项独立脚本 + 266/266 `node:test`）与 `npm.cmd run verify`（7/7 全绿，0 hard failures / 0 warnings）。
 - v0.8.2 旧纪念品历史快照自愈（`src/state.js` `repairSouvenir`、`test/state.test.mjs`、`test/stage-three.test.mjs`、`package.json` 升版与 `describe.json` 重生成）由 Codex（`runs/report-1796304803824.json`）实施；主控补齐 `tools/check-name.mjs` 版本号同步，并实跑 `npm.cmd test`（全绿，含 235 项 `node:test` 与 6 项独立脚本）+ `npm.cmd run verify`（7/7 全过），打包 `E:\deep seek\fishx-world-release-0.8.2\cortico-world-fishx-0.8.2.tgz`（24 文件，1.2 MB）。
 - v0.6.0 后端（18 项运动地标、季节与节日系统、运动包导入导出 RPC）由 Codex（`runs/report-1796273427857.json`）实施；前端 WebUI 面板与明信片地标渲染由 Codex（`imported/gpt-6-astra`）实施；主控完成 `package.json` 升版、`describe.json` 重生成、全量 `npm test`（196/196）+ `stage-four.test.mjs`（17/17）+ `npm run verify`（7/7）实跑全绿，并打包 `cortico-world-fishx-0.6.0.tgz`。
 - v0.7.0 统一出图引擎后端（`src/draw.js`、`src/state.js`、`src/tools.js`）与 WebUI「出图设置」弹窗（`dist/webui.js`、`runs/report-1796279342066.json`）由 Codex 实施；主控完成 `package.json` 升至 `0.7.0`、`describe.json` 重生成、全量 `npm test`（198/198）+ `draw/stage-four`（22/22）+ `npm run verify`（7/7）全绿，打包 `cortico-world-fishx-0.7.0.tgz` 并装入 `E:\Coopanion`。

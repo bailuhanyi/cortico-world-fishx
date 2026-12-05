@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import definition from '../src/index.js';
 import { loadState, recordPlay, addCustomSport, removeCustomSport } from '../src/state.js';
 import { effectiveSports, fishxGo, fishxList, fishxState, getDailyChallenge } from '../src/tools.js';
+import { saveDrawConfig } from '../src/draw.js';
 
 const ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const PREFIX = '.fishx-webui-api-';
@@ -85,7 +86,7 @@ function sport(result, expected) {
   assert.deepEqual(result, expected);
 }
 
-function playReceipt(result, expectedSport, drawing = { tool: 'imggen_draw', send: true }) {
+function playReceipt(result, expectedSport, drawing = null) {
   keys(result, ['ok', 'receipt'], 'play response');
   assert.equal(result.ok, true);
   keys(result.receipt, ['tripId', 'sport', 'caption', 'packItem', 'companionNote', 'expedition', 'storyContext', 'draw'], 'play receipt');
@@ -111,7 +112,7 @@ function playReceipt(result, expectedSport, drawing = { tool: 'imggen_draw', sen
 function historyItem(item, { caption = false } = {}) {
   object(item, 'history item');
   const required = ['at', 'sportId', 'sportName'];
-  const allowed = [...required, 'tripId', 'image', 'weather', 'outcome', 'gear', 'souvenir', 'location', 'packItem', 'companionNote', 'userReaction', 'expedition', ...(caption ? ['caption'] : [])];
+  const allowed = [...required, 'tripId', 'image', 'weather', 'outcome', 'gear', 'souvenir', 'location', 'packItem', 'companionNote', 'userReaction', 'expedition', 'mood', ...(caption ? ['caption'] : [])];
   for (const key of required) assert.ok(Object.hasOwn(item, key), `history item requires ${key}`);
   for (const key of Object.keys(item)) assert.ok(allowed.includes(key), `unexpected history field: ${key}`);
   text(item.at, 'history item.at');
@@ -122,8 +123,8 @@ function historyItem(item, { caption = false } = {}) {
   if (Object.hasOwn(item, 'image')) text(item.image, 'history item.image');
 }
 
-function stateResponse(result, expectedConfig = { drawTool: 'imggen_draw', send: true, noRepeat: 3 }) {
-  keys(result, ['ok', 'sports', 'config', 'drawConfig', 'history', 'last', 'profile', 'album', 'souvenirs', 'unlockedGear', 'dailyChallenge', 'streak', 'achievements', 'achievementCatalog', 'personality', 'seasonState', 'visitedLocations', 'customLocations', 'expeditions', 'expeditionProgress', 'personalityTendency', 'packItems'], 'state response');
+function stateResponse(result, expectedConfig = { drawTool: '', send: true, noRepeat: 3 }) {
+  keys(result, ['ok', 'sports', 'config', 'drawConfig', 'history', 'last', 'profile', 'album', 'souvenirs', 'unlockedGear', 'dailyChallenge', 'streak', 'achievements', 'achievementCatalog', 'personality', 'seasonState', 'visitedLocations', 'customLocations', 'expeditions', 'expeditionProgress', 'personalityTendency', 'packItems', 'dailyCounts', 'dailyCountsStart', 'presets', 'moodOptions', 'collectionCatalog'], 'state response');
   assert.equal(result.ok, true);
   assert.deepEqual(result.sports, PUBLIC_SPORTS.map(sport => ({ ...sport, domain: 'park', isCustom: false, locations: [] })));
   keys(result.config, ['drawTool', 'send', 'noRepeat'], 'state config');
@@ -136,7 +137,7 @@ function stateResponse(result, expectedConfig = { drawTool: 'imggen_draw', send:
     object(result.last, 'last');
     const { caption, prompt, ...historyFields } = result.last;
     keys(result.last, ['at', 'sportId', 'sportName', 'caption', 'prompt', 'tripId', 'companionNote',
-      ...['weather', 'outcome', 'gear', 'souvenir', 'location', 'packItem', 'expedition', 'userReaction'].filter(key => Object.hasOwn(result.last, key)),
+      ...['weather', 'outcome', 'gear', 'souvenir', 'location', 'packItem', 'expedition', 'userReaction', 'mood'].filter(key => Object.hasOwn(result.last, key)),
       ...(Object.hasOwn(result.last, 'image') ? ['image'] : [])], 'last');
     historyItem(historyFields);
     text(caption, 'last.caption');
@@ -244,6 +245,7 @@ test('initial state exposes the public contract without creating persistent file
   await fixture(async directory => {
     const world = makeWorld(directory);
     const result = stateResponse(await invoke(world, 'state', []));
+    assert.equal(result.drawConfig.mode, 'none');
     assert.deepEqual(result.history, []);
     assert.equal(result.last, null);
     assert.deepEqual(await readdir(directory), []);
@@ -340,11 +342,13 @@ test('play without a sport chooses a configured sport and accepts array argument
 
 test('panel play wakes the host with drawing instructions while preserving the receipt contract', async () => {
   await fixture(async directory => {
-    const world = makeWorld(directory, { fishxRef: 'Blue Whale' });
+    await saveDrawConfig(directory, { mode: 'delegate' });
+    const world = makeWorld(directory, { fishxDrawTool: 'custom_draw', fishxRef: 'Blue Whale' });
     const pushed = [];
     await world.start({ pushEvent: async (...args) => pushed.push(args) });
     const result = await invoke(world, 'play', [{}]);
-    const receipt = playReceipt(result, PUBLIC_SPORTS.find(entry => entry.id === result.receipt.sport.id));
+    const receipt = playReceipt(result, PUBLIC_SPORTS.find(entry => entry.id === result.receipt.sport.id),
+      { tool: 'custom_draw', send: true });
     assert.equal(Object.keys(receipt).sort().join(','), 'caption,companionNote,draw,expedition,packItem,sport,storyContext,tripId');
     assert.equal(pushed.length, 1);
     const [event, options] = pushed[0];
@@ -356,7 +360,7 @@ test('panel play wakes the host with drawing instructions while preserving the r
     assert.match(event.text, new RegExp(result.receipt.sport.name));
     assert.match(event.text, new RegExp(result.receipt.caption));
     assert.ok(event.text.includes(result.receipt.draw.prompt));
-    assert.match(event.text, /draw\.tool: imggen_draw/u);
+    assert.match(event.text, /draw\.tool: custom_draw/u);
     assert.match(event.text, /draw\.send: true/u);
     assert.match(event.text, /draw\.characters/u);
   });
@@ -390,11 +394,12 @@ test('host event push failure does not change the successful play receipt', asyn
 
 test('state projects configured draw tool, send and no-repeat values', async () => {
   await fixture(async directory => {
-    const world = makeWorld(directory, { fishxDrawTool: 'local_art', fishxSend: false, fishxNoRepeat: 2 });
-    stateResponse(await invoke(world, 'state', []), { drawTool: 'local_art', send: false, noRepeat: 2 });
+    await saveDrawConfig(directory, { mode: 'delegate' });
+    const world = makeWorld(directory, { fishxDrawTool: 'custom_draw', fishxSend: false, fishxNoRepeat: 2 });
+    stateResponse(await invoke(world, 'state', []), { drawTool: 'custom_draw', send: false, noRepeat: 2 });
     playReceipt(await invoke(world, 'play', [{ sport: 'climb', dryRun: true }]), PUBLIC_SPORTS[0],
-      { tool: 'local_art', send: false });
-    assert.deepEqual(await readdir(directory), []);
+      { tool: 'custom_draw', send: false });
+    assert.deepEqual(await readdir(join(directory, 'fish-x')), ['draw-config.json']);
   });
 });
 
@@ -425,7 +430,8 @@ test('normal play persists its receipt, state history and last across World recr
     assert.equal(state.last.sportId, receipt.sport.id);
     assert.equal(state.last.sportName, receipt.sport.name);
     assert.equal(state.last.caption, receipt.caption);
-    assert.equal(state.last.prompt, receipt.draw.prompt);
+    assert.equal(receipt.draw, null);
+    text(state.last.prompt, 'persisted prompt');
     assert.deepEqual(state.history[0], {
       at: state.last.at, tripId: receipt.tripId, sportId: receipt.sport.id, sportName: receipt.sport.name,
       companionNote: receipt.companionNote,
@@ -598,7 +604,8 @@ test('stage-two panel choices and collection data round-trip through the real RP
     assert.equal(after.profile.domains.air.xp - before.profile.domains.air.xp, { great: 25, steady: 20, funny: 15 }[receipt.storyContext.outcome] * (receipt.storyContext.dailyCompleted ? 2 : 1));
     assert.equal(after.profile.domains.air.level, Math.min(10, 1 + Math.floor(after.profile.domains.air.xp / 50)));
     assert.equal(after.last.caption, receipt.caption);
-    assert.equal(after.last.prompt, receipt.draw.prompt);
+    assert.equal(receipt.draw, null);
+    text(after.last.prompt, 'persisted prompt');
     assert.ok(['great', 'steady', 'funny'].includes(after.album.skydiving.bestOutcome));
     assert.ok(Object.values(after.souvenirs).length >= 1);
     for (const souvenir of Object.values(after.souvenirs)) {

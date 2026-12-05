@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { isAbsolute } from 'node:path';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import definition, { FISHX_TOOL_DECLS, FISHX_WORLD_ID } from '../src/index.js';
+import { saveDrawConfig } from '../src/draw.js';
 
 assert.equal(definition.id, 'fishx');
 assert.equal(FISHX_WORLD_ID, 'fishx');
@@ -15,7 +18,7 @@ assert.deepEqual(definition.defaults(), {
   fishxNoRepeat: 3,
   fishxSend: true,
   fishxSports: '',
-  fishxDrawTool: 'imggen_draw',
+  fishxDrawTool: '',
   fishxAutoOuting: false,
   fishxAutoOutingHours: 8,
 });
@@ -79,8 +82,10 @@ assert.deepEqual(Object.keys(successfulOut), ['text']);
 assert.equal(typeof successfulOut.text, 'string');
 const receipt = JSON.parse(successfulOut.text);
 assert.equal(receipt.ok, true);
-assert.equal(receipt.draw.tool, 'imggen_draw');
-assert.equal('characters' in receipt.draw, false);
+assert.equal(receipt.draw, null);
+assert.match(receipt.note, /纯文字模式/u);
+assert.equal(JSON.stringify(receipt).includes('imggen_draw'), false);
+assert.equal(JSON.stringify(receipt).includes('custom_draw'), false);
 assert.match(receipt.note, /不代表图已生成/u);
 const failedOut = await handlers.fishx_go({ sport: '__missing_sport__', dryRun: true });
 assert.deepEqual(Object.keys(failedOut).sort(), ['failed', 'text']);
@@ -88,4 +93,19 @@ assert.equal(failedOut.failed, true);
 assert.equal(typeof failedOut.text, 'string');
 assert.equal(JSON.parse(failedOut.text).ok, false);
 assert.equal(existsSync(dataDir), existed, 'Preview and listing must not create data directories');
-console.log('[smoke] OK: World contract, outcomes, eighteen sports, and no preview writes');
+const delegatedDir = await mkdtemp(join(tmpdir(), 'fishx-smoke-'));
+try {
+  await saveDrawConfig(delegatedDir, { mode: 'delegate' });
+  const delegatedWorld = definition.create({ cfg: { fishxDrawTool: 'custom_draw' }, dataDir: delegatedDir });
+  const delegatedOut = await delegatedWorld.tools().find(tool => tool.name === 'fishx_go')
+    .handler({ sport: 'skydiving', dryRun: true });
+  const delegated = JSON.parse(delegatedOut.text);
+  assert.equal(delegated.ok, true);
+  assert.equal(delegated.draw.tool, 'custom_draw');
+  assert.equal('characters' in delegated.draw, false);
+} finally {
+  assert.equal(dirname(resolve(delegatedDir)), resolve(tmpdir()));
+  assert.ok(basename(delegatedDir).startsWith('fishx-smoke-'));
+  await rm(delegatedDir, { recursive: true, force: true });
+}
+console.log('[smoke] OK: World contract, default text-only mode, explicit delegation, eighteen sports, and no preview writes');

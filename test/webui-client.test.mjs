@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const packageDir = fileURLToPath(new URL('../', import.meta.url));
 
@@ -30,6 +31,7 @@ class Element {
     };
   }
   set className(value) {
+    (this._className ?? '').split(/\s+/u).filter(Boolean).forEach(name => this.classList.remove(name));
     this._className = String(value ?? '');
     this._className.split(/\s+/u).filter(Boolean).forEach(name => this.classList.add(name));
   }
@@ -53,7 +55,7 @@ class Element {
     return node;
   }
   remove() { this.parentNode?.removeChild(this); }
-  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); if (name === 'class') this.className = value; }
   removeAttribute(name) { this.attributes.delete(name); }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
   focus() {}
@@ -95,6 +97,7 @@ async function mounted(invoke, check, fixturePanel, options = {}) {
   const panel = fixturePanel ?? await client();
   const document = minimalDocument();
   Object.assign(document.defaultView, options.view);
+  options.setupDocument?.(document);
   const root = document.createElement('div');
   const controller = new AbortController();
   const saved = Object.getOwnPropertyDescriptor(globalThis, 'document');
@@ -131,7 +134,7 @@ async function mounted(invoke, check, fixturePanel, options = {}) {
 const initialState = {
   ok: true,
   sports: [{ id: 'skydiving', name: '跳伞', tag: '空中' }],
-  config: { drawTool: 'imggen_draw', send: true, noRepeat: 3 },
+  config: { drawTool: 'custom_draw', send: true, noRepeat: 3 },
   drawConfig: { mode: 'api', apiProtocol: 'openai-images', apiBaseUrl: 'https://images.example.test/v1', hasApiKey: true, apiKeyMasked: 'sk-••••1234', apiModel: 'image-model', apiSize: '1024x1024', comfyUrl: 'http://127.0.0.1:8188', comfyWorkflow: '', comfyNegative: '' },
   history: [],
   last: null,
@@ -280,6 +283,24 @@ test('draw settings modal switches modes, keeps API keys masked, tests and saves
   });
 });
 
+test('draw settings default to text-only when the server omits mode', async () => {
+  const state = gameState();
+  state.config.drawTool = '';
+  delete state.drawConfig.mode;
+  await mounted(async method => {
+    if (method === 'state') return structuredClone(state);
+    if (method === 'history') return { ok: true, items: [] };
+    throw new Error(method);
+  }, async root => {
+    await click(root.querySelectorAll('button').find(item => item.textContent.includes('出图设置')));
+    const modal = root.querySelector('.fx-draw-modal');
+    assert.equal(modal.querySelector('.fx-draw-mode').value, 'none');
+    assert.equal(modal.querySelector('.fx-draw-delegate').hidden, true);
+    assert.match(modal.querySelector('.fx-draw-delegate').textContent, /纯文字模式可留空/u);
+    assert.doesNotMatch(modal.textContent, /imggen_draw/u);
+  });
+});
+
 test('play receipt generatedImage is loaded immediately and drawError stays gentle', async () => {
   const state = gameState();
   const images = imageHost();
@@ -357,6 +378,7 @@ function fakeClock() {
 function gameState() {
   return {
     ...structuredClone(initialState),
+    drawConfig: { ...structuredClone(initialState.drawConfig), mode: 'delegate' },
     profile: { totalPlays: 0, domains: Object.fromEntries(['air', 'water', 'snow', 'rock', 'park'].map(id => [id, { level: 1, xp: 0 }])) },
     album: {}, souvenirs: {}, unlockedGear: ['basic-suit', 'action-cam'],
   };
@@ -366,7 +388,7 @@ function gameReceipt(count = 1) {
   return {
     sport: { id: 'skydiving', name: '跳伞', tag: '空中' },
     caption: `我把第 ${count} 朵云藏进了口袋。`,
-    draw: { tool: 'imggen_draw', send: true, prompt: `sky ${count}` },
+    draw: { tool: 'custom_draw', send: true, prompt: `sky ${count}` },
     storyContext: {
       weather: { id: 'golden-sunset', name: '黄金日落' }, outcome: 'great', domain: 'air', domainLevel: 2, leveledUp: true,
       gear: { id: 'action-cam', name: '运动相机' }, totalPlays: count, sportCount: count,
@@ -374,6 +396,182 @@ function gameReceipt(count = 1) {
     },
   };
 }
+
+test('departure presets fill unlocked gear and pack, persist mutations, and pass mood to play', async () => {
+  const state = gameState();
+  state.packItems = [{ id: 'shell', name: '贝壳' }];
+  state.moodOptions = [{ id: 'happy', label: '开心' }];
+  state.presets = [
+    { id: 'sunset', name: '日落行囊', weather: 'golden-sunset', gear: 'action-cam', packItemId: 'shell' },
+    { id: 'locked', name: '未解锁行囊', weather: '', gear: 'locked-gear', packItemId: '' },
+    { id: 'random', name: '轻装随机', weather: '', gear: '', packItemId: '' },
+  ];
+  const calls = [];
+  await mounted(async (method, args) => {
+    calls.push({ method, args });
+    if (method === 'state') return structuredClone(state);
+    if (method === 'history') return { ok: true, items: [] };
+    if (method === 'savePreset') state.presets.push({ id: 'saved', ...args[0] });
+    else if (method === 'deletePreset') state.presets = state.presets.filter(item => item.id !== args[0].id);
+    else if (method === 'play') return { ok: true, receipt: { ...gameReceipt(), draw: null } };
+    else throw new Error(method);
+    return { ok: true, presets: structuredClone(state.presets) };
+  }, async root => {
+    const weather = root.querySelector('.fx-weather-select');
+    const gear = root.querySelector('.fx-gear-select');
+    const pack = root.querySelector('.fx-pack-select');
+    const mood = root.querySelector('.fx-mood-select');
+    const preset = name => root.querySelector('.fx-preset-list').querySelectorAll('button').find(item => item.textContent === name);
+    assert.deepEqual(pack.children.map(item => item.value), ['', 'shell']);
+    assert.deepEqual(mood.children.map(item => [item.value, item.textContent]), [['', '不指定心情'], ['happy', '开心']]);
+    await click(preset('日落行囊'));
+    assert.deepEqual([weather.value, gear.value, pack.value], ['golden-sunset', 'action-cam', 'shell']);
+    await click(preset('未解锁行囊'));
+    assert.deepEqual([weather.value, gear.value, pack.value], ['', 'action-cam', '']);
+    assert.match(root.querySelector('.fx-preset-status').textContent, /尚未解锁/u);
+    await click(preset('轻装随机'));
+    assert.deepEqual([weather.value, gear.value, pack.value], ['', '', '']);
+    await click(preset('日落行囊'));
+    mood.value = 'happy';
+    root.querySelector('.fx-preset-name').value = '  周末  ';
+    await click(root.querySelector('.fx-presets').querySelectorAll('button').find(item => item.textContent === '存为预设'));
+    assert.deepEqual(calls.find(item => item.method === 'savePreset').args, [{ name: '周末', weather: 'golden-sunset', gear: 'action-cam', packItemId: 'shell' }]);
+    assert.ok(preset('周末'));
+    assert.match(root.querySelector('.fx-preset-status').textContent, /已保存/u);
+    await click(root.querySelector('.fx-primary'));
+    assert.deepEqual(calls.find(item => item.method === 'play').args, [{ weather: 'golden-sunset', gear: 'action-cam', mood: 'happy', packItemId: 'shell' }]);
+    assert.equal(mood.value, 'happy', 'refresh preserves the selected mood');
+    await click(root.querySelector('.fx-preset-list').querySelectorAll('button').find(item => item.getAttribute('aria-label') === '删除预设：周末'));
+    assert.deepEqual(calls.find(item => item.method === 'deletePreset').args, [{ id: 'saved' }]);
+    assert.equal(preset('周末'), undefined);
+    assert.match(root.querySelector('.fx-preset-status').textContent, /已删除/u);
+    mood.value = '';
+    await click(root.querySelector('.fx-primary'));
+    assert.equal(Object.hasOwn(calls.filter(item => item.method === 'play').at(-1).args[0], 'mood'), false);
+  });
+});
+
+test('preset limit, invalid names and rejected saves preserve local selections and allow retry', async () => {
+  const state = gameState();
+  state.presets = Array.from({ length: 6 }, (_, index) => ({ id: `preset-${index}`, name: `行囊${index}`, weather: '', gear: '', packItemId: '' }));
+  let saves = 0;
+  await mounted(async (method, args) => {
+    if (method === 'state') return structuredClone(state);
+    if (method === 'history') return { ok: true, items: [] };
+    if (method === 'deletePreset') { state.presets.shift(); return { ok: true, presets: structuredClone(state.presets) }; }
+    if (method === 'savePreset') {
+      saves += 1;
+      if (saves === 1) return { ok: false, error: '暂时无法保存' };
+      return { ok: true, presets: [...state.presets, { id: 'retry', ...args[0] }] };
+    }
+    throw new Error(method);
+  }, async root => {
+    const save = root.querySelector('.fx-presets').querySelectorAll('button').find(item => item.textContent === '存为预设');
+    assert.equal(save.disabled, true);
+    await click(root.querySelector('.fx-preset-list').querySelector('.fx-delete'));
+    assert.equal(save.disabled, false);
+    const name = root.querySelector('.fx-preset-name');
+    for (const invalid of ['', ' '.repeat(3), '长'.repeat(25)]) {
+      name.value = invalid;
+      await click(save);
+      assert.equal(saves, 0);
+    }
+    name.value = '重试行囊';
+    await click(save);
+    assert.match(root.querySelector('.fx-preset-status').textContent, /暂时无法保存/u);
+    assert.equal(name.value, '重试行囊');
+    assert.equal(save.disabled, false);
+    await click(save);
+    assert.equal(saves, 2);
+    assert.equal(save.disabled, true);
+    assert.match(root.querySelector('.fx-preset-list').textContent, /重试行囊/u);
+  });
+});
+
+test('three sport templates only fill editable fields until the form is manually submitted', async () => {
+  const calls = [];
+  await mounted(async (method, args) => {
+    calls.push({ method, args });
+    if (method === 'state') return gameState();
+    if (method === 'history') return { ok: true, items: [] };
+    if (method === 'addSport') return { ok: true, sport: { id: 'generated-id' } };
+    throw new Error(method);
+  }, async root => {
+    await click(root.querySelector('.fx-add-toggle'));
+    const form = root.querySelector('.fx-add-form');
+    const templates = form.querySelector('.fx-sport-templates').querySelectorAll('button');
+    assert.deepEqual(templates.map(item => item.textContent), ['水上极限模板', '城市跑酷模板', '极地雪原模板']);
+    const initialCalls = calls.length;
+    for (const [index, template] of templates.entries()) {
+      assert.equal(template.type, 'button');
+      await click(template);
+      for (const key of ['id', 'name', 'tag', 'scene', 'pose', 'props', 'light', 'caption', 'captions']) {
+        assert.ok(form.querySelector(`.fx-custom-${key}`).value.trim(), `${key} is filled`);
+      }
+      assert.equal(form.querySelector('.fx-custom-domain').value, ['water', 'park', 'snow'][index]);
+      assert.equal(new Set(form.querySelector('.fx-custom-captions').value.split('\n')).size, 3);
+      assert.equal(calls.length, initialCalls, 'template clicks must not invoke any host action');
+    }
+    form.querySelector('.fx-custom-name').value = '我的雪原';
+    for (const handler of form.listeners.get('submit')) await handler({ preventDefault() {} });
+    const add = calls.filter(item => item.method === 'addSport');
+    assert.equal(add.length, 1);
+    assert.equal(add[0].args[0].name, '我的雪原');
+    assert.equal(add[0].args[0].domain, 'snow');
+    assert.equal(add[0].args[0].captions.length, 3);
+    assert.ok(add[0].args[0].pose);
+    assert.ok(add[0].args[0].light);
+  });
+});
+
+test('sport-pack export defaults to all eligible IDs and exports only checked sports', async () => {
+  const state = gameState();
+  state.sports.push({ id: 'custom-surf', name: '自建冲浪', isCustom: true }, { id: 'skiing', name: '滑雪' });
+  state.customLocations = { skydiving: [{ id: 'local-cliff', name: '自建地标' }], 'custom-surf': [{ id: 'bay' }], skiing: [] };
+  const calls = [];
+  const host = journeyHost();
+  await mounted(async (method, args) => {
+    if (method === 'state') return structuredClone(state);
+    if (method === 'history') return { ok: true, items: [] };
+    calls.push({ method, args });
+    if (method === 'exportSports') return { ok: true, pack: { customSports: [], customLocations: {} } };
+    throw new Error(method);
+  }, async root => {
+    const open = root.querySelector('.fx-pack-actions').querySelectorAll('button').find(item => item.textContent === '导出运动包');
+    await click(open);
+    const modal = root.querySelector('.fx-export-modal');
+    assert.equal(modal.hidden, false);
+    const choices = modal.querySelector('.fx-export-choices').querySelectorAll('input');
+    assert.deepEqual(choices.map(item => item.value), ['custom-surf', 'skydiving']);
+    assert.ok(choices.every(item => item.type === 'checkbox' && item.checked));
+    assert.equal(calls.length, 0, 'opening the dialog does not export');
+    choices.forEach(item => { item.checked = false; });
+    await click(modal.querySelector('.fx-export-submit'));
+    assert.match(modal.textContent, /至少选择一项/u);
+    assert.equal(calls.length, 0);
+    choices[1].checked = true;
+    await click(modal.querySelector('.fx-export-submit'));
+    assert.deepEqual(calls, [{ method: 'exportSports', args: [{ sportIds: ['skydiving'] }] }]);
+    assert.equal(host.downloads.length, 1);
+    assert.equal(host.revoked.length, 1);
+    assert.equal(modal.hidden, true);
+    await click(open);
+    await click(modal.querySelector('.fx-export-submit'));
+    assert.deepEqual(calls.at(-1).args, [{ sportIds: ['custom-surf', 'skydiving'] }]);
+  }, undefined, host);
+});
+
+test('sport-pack export explains an empty catalog without invoking export', async () => {
+  await mounted(async method => {
+    if (method === 'state') return gameState();
+    if (method === 'history') return { ok: true, items: [] };
+    throw new Error(`Unexpected action: ${method}`);
+  }, async root => {
+    await click(root.querySelector('.fx-pack-actions').querySelectorAll('button').find(item => item.textContent === '导出运动包'));
+    assert.match(root.querySelector('.fx-export-dialog').textContent, /暂无可导出/u);
+    assert.equal(root.querySelector('.fx-export-submit').disabled, true);
+  });
+});
 
 function recordReceipt(state, receipt) {
   const count = receipt.storyContext.totalPlays;
@@ -394,6 +592,253 @@ function imageHost() {
     host: { invokeBinary: async (method, args) => { calls.push({ method, args }); return new Blob(['png'], { type: 'image/png' }); } },
   };
 }
+
+test('single-file client imports in a fresh Node process without touching DOM globals', async () => {
+  const source = await readFile(join(packageDir, 'dist/webui.js'), 'utf8');
+  assert.doesNotMatch(source, /\bimport\s*(?:[('"{*]|[\w$]+\s+from)|\brequire\s*\(/u);
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    for (const key of ['document', 'window']) {
+      Object.defineProperty(globalThis, key, { get() { throw new Error('DOM touched: ' + key); } });
+    }
+    const module = await import(${JSON.stringify(pathToFileURL(join(packageDir, 'dist/webui.js')).href)});
+    if (typeof module.default.panels.play.mount !== 'function') process.exit(1);
+  `], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('heatmap shows exactly 84 local calendar days, four intensities and accessible daily counts', async () => {
+  const today = new Date();
+  const dayKey = offset => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset, 12);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  };
+  const state = { ...gameState(), dailyCounts: { [dayKey(0)]: 8, [dayKey(1)]: 2, [dayKey(2)]: 1, [dayKey(84)]: 9 }, dailyCountsStart: dayKey(120) };
+  const calls = [];
+  await mounted(async (method, args) => {
+    calls.push({ method, args });
+    if (method === 'state') return state;
+    if (method === 'history') return { ok: true, items: [] };
+    throw new Error(method);
+  }, root => {
+    const heatmap = root.querySelector('.fx-heatmap');
+    const cells = heatmap.querySelectorAll('.fx-heat-cell');
+    assert.equal(cells.length, 84);
+    assert.equal(new Set(cells.map(cell => cell.dataset.date)).size, 84);
+    assert.equal(cells[0].dataset.date, dayKey(83));
+    assert.equal(cells.at(-1).dataset.date, dayKey(0));
+    assert.deepEqual(cells.slice(-4).map(cell => cell.getAttribute('data-level')), ['0', '1', '2', '3']);
+    assert.equal(cells.at(-1).getAttribute('title'), `${dayKey(0)} · 出行 8 次`);
+    assert.ok(cells.every(cell => cell.tabIndex === 0 && cell.getAttribute('aria-label')));
+    for (const handler of cells.at(-2).listeners.get('focus')) handler();
+    assert.match(heatmap.textContent, /出行 2 次/u);
+    assert.ok(heatmap.textContent.includes(`自 ${dayKey(120)} 起统计；下方时间线仅展示最近 50 条`));
+    assert.deepEqual(calls.find(call => call.method === 'history').args, [{ limit: 50 }]);
+    assert.ok(calls.every(call => ['state', 'history', 'image'].includes(call.method)));
+    assert.match(root.querySelector('style').textContent, /grid-template-columns:repeat\(12,14px\);grid-template-rows:repeat\(7,14px\)/u);
+  });
+  await mounted(async method => method === 'state' ? gameState() : { ok: true, items: [] }, root => {
+    assert.equal(root.querySelectorAll('.fx-heat-cell').length, 84);
+    assert.ok(root.querySelectorAll('.fx-heat-cell').every(cell => cell.getAttribute('data-level') === '0'));
+    assert.match(root.querySelector('.fx-heatmap').textContent, /首次出发后开始记录/u);
+  });
+});
+
+test('timeline toggles postcard wall with photos, text cards, postmarks and moods; refresh preserves choice', async () => {
+  const images = imageHost();
+  const entries = [
+    { at: '2026-12-01T10:00:00Z', sportId: 'skydiving', sportName: '跳伞', caption: '<script>清新文字</script>', location: { name: '云端' }, mood: 'curious' },
+    { at: '2026-12-02T10:00:00Z', sportId: 'skydiving', sportName: '跳伞', image: 'new.png', caption: '照片文案', location: { name: '海岸' }, mood: { id: 'breezy', label: '吹海风' } },
+  ];
+  const state = { ...gameState(), last: entries[1], history: entries, moodOptions: [{ id: 'curious', label: '好奇探险' }] };
+  await mounted(async method => method === 'state' ? state : { ok: true, items: entries }, async root => {
+    const controls = root.querySelector('.fx-history-controls');
+    const [list, wall] = controls.querySelectorAll('button');
+    assert.equal(list.getAttribute('aria-pressed'), 'true');
+    assert.equal(root.querySelector('.fx-history').querySelectorAll('details').length, 2);
+    await click(wall);
+    assert.equal(wall.getAttribute('aria-pressed'), 'true');
+    assert.equal(list.getAttribute('aria-pressed'), 'false');
+    const cards = root.querySelectorAll('.fx-polaroid');
+    assert.equal(cards.length, 2, 'state.last must not duplicate a history entry');
+    assert.equal(cards[0].querySelectorAll('img').length, 1);
+    assert.match(cards[0].textContent, /海岸.*照片文案.*吹海风/u);
+    assert.match(cards[1].querySelector('.fx-paper').textContent, /<script>清新文字<\/script>/u);
+    assert.equal(cards[1].querySelector('script'), null);
+    assert.match(cards[1].textContent, /好奇探险/u);
+    assert.equal(cards.every(card => card.querySelector('.fx-stamp')?.getAttribute('role') === 'img'), true);
+    await click(root.querySelectorAll('button').find(item => item.textContent === '刷新'));
+    assert.equal(wall.getAttribute('aria-pressed'), 'true');
+    assert.equal(root.querySelectorAll('.fx-polaroid').length, 2);
+    await click(list);
+    assert.equal(root.querySelectorAll('.fx-polaroid').length, 0);
+    assert.equal(root.querySelector('.fx-history').querySelectorAll('details').length, 2);
+  }, undefined, images);
+});
+
+test('catalog renders locked silhouettes and clues for all three kinds with accurate SVG rings', async () => {
+  const state = gameState();
+  state.collectionCatalog = {
+    sports: [{ id: 'skydiving', name: '跳伞', unlocked: true }, { id: 'surf', name: '冲浪', unlocked: false, clue: '追随海风' }],
+    locations: [{ id: 'coast', name: '海岸', unlocked: false, clue: '前往海岸' }],
+    souvenirs: [{ id: 'pin', name: '云徽章', unlocked: true }, { id: 'shell', name: '贝壳', unlocked: false, clue: '寻找潮汐' }],
+  };
+  await mounted(async method => method === 'state' ? state : { ok: true, items: [] }, async root => {
+    const overview = root.querySelector('.fx-collection-overview');
+    assert.equal(root.querySelector('.fx-journal').firstChild, overview);
+    const rings = overview.querySelectorAll('svg');
+    assert.deepEqual(rings.map(ring => ring.getAttribute('aria-label')), ['运动 1 / 2', '地标 0 / 1', '纪念品 1 / 2']);
+    assert.ok(rings.every(ring => ring.getAttribute('role') === 'img'));
+    assert.deepEqual(overview.querySelectorAll('.fx-ring-value').map(circle => circle.getAttribute('stroke-dashoffset')), ['50', '100', '50']);
+    const locked = root.querySelectorAll('.fx-locked');
+    assert.equal(locked.length, 3);
+    assert.ok(locked.every(card => card.querySelector('.fx-silhouette') && card.querySelector('.fx-clue') && card.getAttribute('title').startsWith('未解锁：')));
+    assert.deepEqual(locked.map(card => card.querySelector('.fx-clue').textContent), ['解锁线索：追随海风', '解锁线索：前往海岸', '解锁线索：寻找潮汐']);
+    await click(root.querySelectorAll('button').find(item => item.dataset.filter === 'locked'));
+    assert.match(root.querySelector('.fx-album').textContent, /冲浪/u);
+    assert.equal(root.querySelector('.fx-album').querySelectorAll('article').length, 1);
+  });
+  const empty = { ...gameState(), sports: [], collectionCatalog: { sports: [], locations: [], souvenirs: [] } };
+  await mounted(async method => method === 'state' ? empty : { ok: true, items: [] }, root => {
+    assert.deepEqual(root.querySelectorAll('.fx-ring-value').map(circle => circle.getAttribute('stroke-dashoffset')), ['100', '100', '100']);
+    assert.doesNotMatch(root.querySelector('.fx-collection-overview').textContent, /NaN|Infinity/u);
+  });
+});
+
+function journeyHost(settings = {}) {
+  const clock = fakeClock();
+  const draws = [];
+  const exports = [];
+  const downloads = [];
+  const revoked = [];
+  const requests = [];
+  let nextURL = 0;
+  const context = { fillRect() {}, fillText() {}, drawImage: (...args) => draws.push(args) };
+  return {
+    clock, draws, exports, downloads, revoked, requests,
+    view: { ...clock.view, Blob, URL: { createObjectURL: () => `blob:journey-${++nextURL}`, revokeObjectURL: url => revoked.push(url) } },
+    host: { invokeBinary: async (method, args) => { requests.push({ method, args }); return new Blob(['png'], { type: 'image/png' }); } },
+    setupDocument(document) {
+      const create = document.createElement;
+      document.createElement = tag => {
+        const element = create(tag);
+        if (tag === 'canvas') {
+          element.getContext = () => settings.noCanvas ? null : context;
+          element.toBlob = callback => {
+            exports.push({ width: element.width, height: element.height });
+            if (settings.holdBlob) settings.holdBlob(callback);
+            else callback(settings.nullBlob ? null : new Blob(['long-png'], { type: 'image/png' }));
+          };
+        }
+        if (tag === 'img') {
+          element.naturalWidth = 4000;
+          element.naturalHeight = 40000;
+          Object.defineProperty(element, 'src', { set(value) {
+            element.loadedURL = value;
+            if (settings.holdImage) return;
+            queueMicrotask(() => settings.badImage ? element.onerror?.() : element.onload?.());
+          } });
+        }
+        if (tag === 'a' && !settings.noDownload) {
+          element.download = '';
+          element.click = () => downloads.push({ href: element.href, filename: element.download });
+        }
+        return element;
+      };
+    },
+  };
+}
+
+function journeyState() {
+  const entries = Array.from({ length: 6 }, (_, index) => ({ sportId: 'skydiving', sportName: '跳伞', caption: `旅途 ${index}`, image: `${index}.png`, at: `2026-12-0${index + 1}T10:00:00Z` }));
+  return { ...gameState(), history: entries, last: entries.at(-1) };
+}
+
+test('journey export selects the latest four images, bounds canvas size and revokes download URLs', async () => {
+  const host = journeyHost();
+  const state = journeyState();
+  await mounted(async method => method === 'state' ? state : { ok: true, items: state.history }, async root => {
+    await click(root.querySelector('.fx-save-journey'));
+    assert.deepEqual(host.requests.map(call => call.args[0].name), ['5.png', '4.png', '3.png', '2.png']);
+    assert.ok(host.requests.every(call => call.method === 'image'));
+    assert.equal(host.draws.length, 4);
+    assert.deepEqual(host.exports, [{ width: 960, height: 3580 }]);
+    assert.ok(host.draws.every(args => args[3] <= 896 && args[4] <= 720));
+    assert.equal(host.downloads.length, 1);
+    assert.match(host.downloads[0].filename, /^青空旅途长图-.*\.png$/u);
+    assert.match(root.querySelector('.fx-journey-notice').textContent, /已合成 4 张/u);
+    assert.equal(root.querySelector('.fx-save-journey').disabled, false);
+    assert.equal(root.querySelectorAll('a').length, 0);
+    await host.clock.advance(1000);
+    assert.deepEqual(host.revoked, [host.downloads[0].href]);
+  }, undefined, host);
+  assert.equal(new Set(host.revoked).size, 5, 'download plus four cached image URLs are released');
+  assert.equal(host.revoked.length, 5);
+});
+
+for (const [settings, message] of [
+  [{ noCanvas: true }, /不支持 Canvas/u],
+  [{ noDownload: true }, /不支持文件下载/u],
+  [{ badImage: true }, /照片无法解码/u],
+  [{ nullBlob: true }, /PNG 生成失败/u],
+]) {
+  test(`journey export handles ${Object.keys(settings)[0]} with a retryable message`, async () => {
+    const host = journeyHost(settings);
+    const state = journeyState();
+    await mounted(async method => method === 'state' ? state : { ok: true, items: state.history }, async root => {
+      await click(root.querySelector('.fx-save-journey'));
+      assert.match(root.querySelector('.fx-journey-notice').textContent, message);
+      assert.equal(root.querySelector('.fx-save-journey').disabled, false);
+      assert.equal(host.downloads.length, 0);
+    }, undefined, host);
+  });
+}
+
+test('journey export explains an empty selection and limits fallback history to 50 entries', async () => {
+  const state = { ...gameState(), history: Array.from({ length: 60 }, (_, index) => ({ sportName: `旅途 ${index}`, at: new Date(2026, 0, index + 1).toISOString() })) };
+  await mounted(async method => {
+    if (method === 'state') return state;
+    throw new Error('history unavailable');
+  }, async root => {
+    assert.equal(root.querySelector('.fx-history').querySelectorAll('details').length, 50);
+    await click(root.querySelector('.fx-save-journey'));
+    assert.match(root.querySelector('.fx-journey-notice').textContent, /还没有带图记录/u);
+  });
+});
+
+for (const lifecycle of ['abort', 'cleanup', 'detach']) {
+  test(`journey export ignores late PNG callbacks after ${lifecycle}`, async () => {
+    let finishBlob;
+    const host = journeyHost({ holdBlob: callback => { finishBlob = callback; } });
+    const state = journeyState();
+    await mounted(async method => method === 'state' ? state : { ok: true, items: state.history }, async (root, { controller, cleanup }) => {
+      const pending = click(root.querySelector('.fx-save-journey'));
+      await settle();
+      assert.equal(typeof finishBlob, 'function');
+      if (lifecycle === 'abort') controller.abort();
+      else if (lifecycle === 'cleanup') cleanup();
+      else root.replaceChildren();
+      finishBlob(new Blob(['png'], { type: 'image/png' }));
+      await pending;
+      assert.equal(host.downloads.length, 0);
+      assert.equal(root.childNodes.length, 0);
+    }, undefined, host);
+    assert.equal(host.revoked.length, 4);
+  });
+}
+
+test('journey image load cancels on unmount and clears its timeout', async () => {
+  const host = journeyHost({ holdImage: true });
+  const state = journeyState();
+  await mounted(async method => method === 'state' ? state : { ok: true, items: state.history }, async (root, { cleanup }) => {
+    const pending = click(root.querySelector('.fx-save-journey'));
+    await settle();
+    assert.equal(host.clock.timers.size, 1);
+    cleanup();
+    await pending;
+    assert.equal(host.clock.timers.size, 0);
+    assert.equal(host.downloads.length, 0);
+  }, undefined, host);
+});
 
 test('weather and unlocked gear selections are sent by both play buttons; random omits options', async () => {
   const state = gameState();

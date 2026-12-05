@@ -26,7 +26,8 @@ try {
     buildPrompt: () => 'prompt',
   };
   const receipt = await fishxGo({ sport: 'climb', dryRun: true }, env);
-  assert.deepEqual(Object.keys(receipt).sort(), ['caption', 'dryRun', 'note', 'ok', 'sport', 'storyContext'].sort());
+  assert.deepEqual(Object.keys(receipt).sort(), ['caption', 'draw', 'dryRun', 'note', 'ok', 'sport', 'storyContext'].sort());
+  assert.equal(receipt.draw, null);
   assert.deepEqual(Object.keys(receipt.storyContext).sort(), ['domain', 'domainLevel', 'gear', 'leveledUp', 'outcome', 'souvenir', 'sportCount', 'totalPlays', 'weather', 'dailyCompleted', 'streak', 'newAchievements', 'personality'].sort());
   assert.deepEqual(Object.keys(receipt.sport).sort(), ['id', 'name', 'tag'].sort());
   assert.equal(receipt.sport.id, sport.id);

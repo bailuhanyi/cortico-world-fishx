@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fishxGo, fishxList, resolveSports } from '../src/tools.js';
 import { loadRecent, recordPlay } from '../src/state.js';
+import { saveDrawConfig } from '../src/draw.js';
 
 function makeSport(index) {
   return {
@@ -51,7 +52,7 @@ try {
   assert.equal(selectedById.sport.id, 'sport-1');
   assert.equal(selectedById.caption, 'caption-1-a');
   assert.equal('scene' in selectedById, false);
-  assert.equal('draw' in selectedById, false);
+  assert.equal(selectedById.draw, null);
   assert.ok(selectedById.note.includes('当前为纯文字模式'));
   assert.ok(selectedById.note.includes('回执不代表图已生成；无出图工具时只发 caption'));
   assert.equal(selectedById.dryRun, true);
@@ -78,19 +79,20 @@ try {
   assert.ok(onlyRecent.some(item => item.id === shuffledFallback.sport.id));
   assert.equal(shuffledFallback.ok, true);
 
+  await saveDrawConfig(root, { mode: 'delegate' });
   const drawingWithoutRef = await fishxGo({ sport: 'sport-3', dryRun: true }, {
     ...env,
-    config: { fishxDrawTool: 'imggen_draw', fishxRef: '' },
+    config: { fishxDrawTool: 'custom_draw', fishxRef: '' },
   });
-  assert.equal(drawingWithoutRef.draw.tool, 'imggen_draw');
+  assert.equal(drawingWithoutRef.draw.tool, 'custom_draw');
   assert.equal('characters' in drawingWithoutRef.draw, false);
 
   const drawing = await fishxGo({ sport: 'sport-3', dryRun: true }, {
     ...env,
-    config: { fishxRef: 'Character Ref', fishxStyle: 'ink', fishxSend: false },
+    config: { fishxDrawTool: 'custom_draw', fishxRef: 'Character Ref', fishxStyle: 'ink', fishxSend: false },
   });
   assert.deepEqual(drawing.draw, {
-    tool: 'imggen_draw',
+    tool: 'custom_draw',
     send: false,
     prompt: 'sport-3:Character Ref:ink',
     outfits: ['专业运动服'],
