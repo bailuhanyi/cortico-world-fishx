@@ -406,7 +406,7 @@ function mount(ctx) {
     if (key === 'domain') {
       input.append(...domains.map(([id, name]) => option(id, name)));
       input.value = 'park';
-    } else {
+    } else if (key !== 'captions') {
       input.type = 'text';
       if (key === 'name') input.required = true;
     }

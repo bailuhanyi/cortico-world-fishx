@@ -29,6 +29,12 @@ class Element {
       contains: name => classes.has(name),
       toggle(name, force = !classes.has(name)) { force ? classes.add(name) : classes.delete(name); return force; },
     };
+    if (this.tagName === 'TEXTAREA' || this.tagName === 'SELECT') {
+      Object.defineProperty(this, 'type', {
+        get: () => (this.tagName === 'TEXTAREA' ? 'textarea' : 'select-one'),
+        enumerable: true,
+      });
+    }
   }
   set className(value) {
     (this._className ?? '').split(/\s+/u).filter(Boolean).forEach(name => this.classList.remove(name));
